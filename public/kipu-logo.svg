@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="440 110 670 830" role="img" aria-label="Kipu">
+  <defs>
+    <linearGradient id="gBar" gradientUnits="userSpaceOnUse" x1="0" y1="280" x2="0" y2="600">
+      <stop offset="0" stop-color="#16E085"/>
+      <stop offset="1" stop-color="#00A868"/>
+    </linearGradient>
+    <linearGradient id="gBarTall" gradientUnits="userSpaceOnUse" x1="0" y1="126" x2="0" y2="598">
+      <stop offset="0" stop-color="#16E085"/>
+      <stop offset=".55" stop-color="#00A868"/>
+      <stop offset="1" stop-color="#16E085"/>
+    </linearGradient>
+    <linearGradient id="gKnot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2BEA98"/>
+      <stop offset="1" stop-color="#03B06C"/>
+    </linearGradient>
+    <linearGradient id="gText" gradientUnits="userSpaceOnUse" x1="0" y1="640" x2="0" y2="930">
+      <stop offset="0" stop-color="#145C49"/>
+      <stop offset="1" stop-color="#064E3B"/>
+    </linearGradient>
+    <g id="knot">
+      <path d="M-52 8C-58-22-30-48 0-44 18-52 44-46 52-22 58-2 56 22 40 36 22 52-6 52-24 44-44 46-54 30-52 8Z" fill="url(#gKnot)"/>
+      <path d="M-48 16C-30 24-14 16-2 2 10-12 26-16 46-8 56 10 48 32 30 42 10 52-20 50-36 40-48 34-52 24-48 16Z" fill="#00885A" opacity=".45"/>
+      <path d="M-48 16C-30 24-14 16-2 2 10-12 26-16 46-8" fill="none" stroke="#064E3B" stroke-opacity=".45" stroke-width="8" stroke-linecap="round"/>
+      <path d="M-38-14C-30-34-8-40 10-36" fill="none" stroke="#8BF5C6" stroke-opacity=".7" stroke-width="7" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <!-- Símbolo: cuerdas ascendentes con nudos -->
+  <path d="M600 398C690 360 810 290 880 190" fill="none" stroke="#5EEAB0" stroke-width="12" stroke-linecap="round"/>
+  <g fill="none" stroke-linecap="round" stroke-width="54">
+    <path d="M595 405V573" stroke="url(#gBar)"/>
+    <path d="M740 309V573" stroke="url(#gBar)"/>
+    <path d="M892 153V571" stroke="url(#gBarTall)"/>
+  </g>
+  <use href="#knot" transform="translate(598 500)"/>
+  <use href="#knot" transform="translate(745 425)"/>
+  <use href="#knot" transform="translate(897 305) scale(1.1)"/>
+
+  <!-- Wordmark -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="54">
+    <path d="M492 672V838" stroke="url(#gText)"/>
+    <path d="M545 775L628 850" stroke="#1A7A5C"/>
+    <path d="M522 765L628 662" stroke="url(#gText)"/>
+    <path d="M697 733V838" stroke="url(#gText)"/>
+    <path d="M768 790V903" stroke="url(#gText)"/>
+    <circle cx="825" cy="783" r="56.5" stroke="url(#gText)" stroke-width="53"/>
+    <path d="M943 727V783A55.5 55.5 0 0 0 1054 783V727" stroke="url(#gText)"/>
+  </g>
+  <circle cx="698" cy="666" r="28" fill="#16E085"/>
+</svg>

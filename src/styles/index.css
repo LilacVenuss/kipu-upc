@@ -1,0 +1,152 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Paleta Kipu */
+  --color-kipu-emerald: #16e085;
+  --color-kipu-green: #00b86b;
+  --color-kipu-dark: #064e3b;
+  --color-kipu-mint: #a7f3d0;
+  --color-kipu-mint-50: #ecfdf5;
+  --color-kipu-offwhite: #fafcf8;
+  --color-ink: #17211c;
+
+  /* Semánticos */
+  --color-bg: #fafcf8;
+  --color-surface: #ffffff;
+  --color-surface-soft: #ecfdf5;
+  --color-text: #17211c;
+  --color-muted: #56615b;
+  --color-line: rgb(23 33 28 / 0.08);
+  --color-primary: #16e085;
+  --color-on-primary: #064e3b;
+  --color-primary-strong: #00b86b;
+  --color-link: #064e3b;
+  --color-danger: #c2410c;
+  --color-danger-soft: #fff1e8;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef6e4;
+  --color-neutral: #56615b;
+  --color-neutral-soft: #f1f3f0;
+
+  --radius-field: 16px;
+  --radius-card: 24px;
+
+  --shadow-card: 0 1px 2px rgb(6 78 59 / 0.04), 0 8px 24px rgb(6 78 59 / 0.06);
+  --shadow-sheet: 0 -8px 32px rgb(6 78 59 / 0.12);
+  --shadow-bar: 0 -1px 0 rgb(23 33 28 / 0.06), 0 -8px 24px rgb(6 78 59 / 0.05);
+
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-kipu-dark);
+    outline-offset: 2px;
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Feedback de presión (emil-design-eng) */
+@utility pressable {
+  transition: transform 160ms var(--ease-out-strong), background-color 160ms ease;
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* Entrada de listas: solo en primera carga */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@utility rise {
+  animation: rise 280ms var(--ease-out-strong) both;
+  animation-delay: calc(min(var(--i, 0), 8) * 40ms);
+}
+
+/* Bottom sheet sobre <dialog> nativo */
+.sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 480px;
+  max-height: 88dvh;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  transform: translateY(0);
+  transition:
+    transform 250ms var(--ease-drawer),
+    overlay 180ms allow-discrete,
+    display 180ms allow-discrete;
+}
+.sheet:not([open]) {
+  transform: translateY(100%);
+  transition-duration: 180ms;
+}
+@starting-style {
+  .sheet[open] {
+    transform: translateY(100%);
+  }
+}
+.sheet::backdrop {
+  background: rgb(23 33 28 / 0.32);
+  opacity: 1;
+  transition:
+    opacity 250ms ease,
+    overlay 180ms allow-discrete,
+    display 180ms allow-discrete;
+}
+.sheet:not([open])::backdrop {
+  opacity: 0;
+}
+@starting-style {
+  .sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: opacity, background-color, color !important;
+    animation-name: fade !important;
+  }
+  .sheet,
+  .sheet:not([open]) {
+    transform: none;
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+}

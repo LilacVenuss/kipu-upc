@@ -1,0 +1,144 @@
+import { CalendarRange, FileText, Home, Package, ReceiptText, ShoppingBag, User, Users, LogOut } from 'lucide-react'
+import { createBrowserRouter, Outlet } from 'react-router'
+import LoginPage from '@/features/auth/LoginPage'
+import SplashPage from '@/features/auth/SplashPage'
+import CatalogItemFormPage from '@/features/business/catalogo/CatalogItemFormPage'
+import CatalogoPage from '@/features/business/catalogo/CatalogoPage'
+import ClienteFormPage from '@/features/business/clientes/ClienteFormPage'
+import ClientesPage from '@/features/business/clientes/ClientesPage'
+import DetalleClientePage from '@/features/business/clientes/DetalleClientePage'
+import CuentasPorCobrarPage from '@/features/business/cobranza/CuentasPorCobrarPage'
+import DetalleDeudaPage from '@/features/business/cobranza/DetalleDeudaPage'
+import EstadoCuentaPage from '@/features/business/cobranza/EstadoCuentaPage'
+import PagoRegistradoPage from '@/features/business/cobranza/PagoRegistradoPage'
+import RegistrarPagoPage from '@/features/business/cobranza/RegistrarPagoPage'
+import CompraClientePage from '@/features/business/compra/CompraClientePage'
+import CompraItemsPage from '@/features/business/compra/CompraItemsPage'
+import CompraModalidadPage from '@/features/business/compra/CompraModalidadPage'
+import CompraRegistradaPage from '@/features/business/compra/CompraRegistradaPage'
+import CompraSimulacionPage from '@/features/business/compra/CompraSimulacionPage'
+import InicioPage from '@/features/business/InicioPage'
+import PlanPagosPage from '@/features/business/PlanPagosPage'
+import MiCuentaPage from '@/features/client/MiCuentaPage'
+import MiEstadoCuentaPage from '@/features/client/MiEstadoCuentaPage'
+import MiPlanPage from '@/features/client/MiPlanPage'
+import MisComprasPage from '@/features/client/MisComprasPage'
+import DetalleTiendaPage from '@/features/system-admin/DetalleTiendaPage'
+import RegistrarTiendaPage from '@/features/system-admin/RegistrarTiendaPage'
+import TiendasPage from '@/features/system-admin/TiendasPage'
+import { RoleShell, type RouteHandle } from '@/shared/layouts/RoleShell'
+import { RedirectHome, RequireAuth, RequireRole } from './guards'
+import { useLogout } from './useLogout'
+
+const sinNav: RouteHandle = { hideNav: true }
+
+function NegocioShell() {
+  const logout = useLogout()
+  return (
+    <RoleShell
+      tabs={[
+        { to: '/negocio', label: 'Inicio', icon: Home, end: true },
+        { to: '/negocio/compra/cliente', label: 'Compras', icon: ShoppingBag },
+        { to: '/negocio/clientes', label: 'Clientes', icon: Users },
+        { to: '/negocio/catalogo', label: 'Productos', icon: Package },
+      ]}
+      more={[
+        { label: 'Cuentas por cobrar', icon: ReceiptText, onSelect: (navigate) => navigate('/negocio/cobros') },
+        { label: 'Cerrar sesión', icon: LogOut, tone: 'danger', onSelect: () => void logout() },
+      ]}
+    />
+  )
+}
+
+function ClienteShell() {
+  return (
+    <RoleShell
+      tabs={[
+        { to: '/cliente', label: 'Mi cuenta', icon: User, end: true },
+        { to: '/cliente/compras', label: 'Compras', icon: ShoppingBag },
+        { to: '/cliente/plan', label: 'Plan', icon: CalendarRange },
+        { to: '/cliente/estado-cuenta', label: 'Estado', icon: FileText },
+      ]}
+    />
+  )
+}
+
+export const router = createBrowserRouter([
+  { path: '/', element: <SplashPage /> },
+  { path: '/login', element: <LoginPage /> },
+  {
+    element: <RequireAuth />,
+    children: [
+
+      // Administrador del Sistema
+      {
+        path: 'sistema',
+        element: <RequireRole rol="ADMIN_SISTEMA" />,
+        children: [
+          { index: true, element: <RedirectHome /> },
+          { path: 'tiendas', element: <TiendasPage /> },
+          { path: 'tiendas/nueva', element: <RegistrarTiendaPage /> },
+          { path: 'tiendas/:tiendaId', element: <DetalleTiendaPage /> },
+        ],
+      },
+
+      // Administrador del Negocio
+      {
+        path: 'negocio',
+        element: <RequireRole rol="ADMIN_NEGOCIO" />,
+        children: [
+          {
+            element: <NegocioShell />,
+            children: [
+              { index: true, element: <InicioPage /> },
+              { path: 'catalogo', element: <CatalogoPage /> },
+              { path: 'catalogo/nuevo', element: <CatalogItemFormPage />, handle: sinNav },
+              { path: 'catalogo/:itemId/editar', element: <CatalogItemFormPage />, handle: sinNav },
+              { path: 'clientes', element: <ClientesPage /> },
+              { path: 'clientes/nuevo', element: <ClienteFormPage />, handle: sinNav },
+              { path: 'clientes/:clienteId', element: <DetalleClientePage /> },
+              { path: 'clientes/:clienteId/editar', element: <ClienteFormPage />, handle: sinNav },
+              {
+                path: 'compra',
+                element: <Outlet />,
+                handle: sinNav,
+                children: [
+                  { path: 'cliente', element: <CompraClientePage /> },
+                  { path: 'items', element: <CompraItemsPage /> },
+                  { path: 'modalidad', element: <CompraModalidadPage /> },
+                  { path: 'simulacion', element: <CompraSimulacionPage /> },
+                  { path: 'registrada/:compraId', element: <CompraRegistradaPage /> },
+                ],
+              },
+              { path: 'compras/:compraId/plan', element: <PlanPagosPage /> },
+              { path: 'cobros', element: <CuentasPorCobrarPage /> },
+              { path: 'cobros/:clienteId', element: <DetalleDeudaPage /> },
+              { path: 'cobros/:clienteId/estado-cuenta', element: <EstadoCuentaPage /> },
+              { path: 'cobros/:clienteId/pago', element: <RegistrarPagoPage />, handle: sinNav },
+              { path: 'pagos/:pagoId/registrado', element: <PagoRegistradoPage />, handle: sinNav },
+            ],
+          },
+        ],
+      },
+
+      // Cliente (solo consulta)
+      {
+        path: 'cliente',
+        element: <RequireRole rol="CLIENTE" />,
+        children: [
+          {
+            element: <ClienteShell />,
+            children: [
+              { index: true, element: <MiCuentaPage /> },
+              { path: 'compras', element: <MisComprasPage /> },
+              { path: 'plan', element: <MiPlanPage /> },
+              { path: 'estado-cuenta', element: <MiEstadoCuentaPage /> },
+            ],
+          },
+        ],
+      },
+
+      { path: '*', element: <RedirectHome /> },
+    ],
+  },
+])

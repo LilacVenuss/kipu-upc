@@ -1,0 +1,607 @@
+/**
+ * Implementación MOCK de los contratos.
+ * Los valores financieros (cuotas, intereses, mora) son ILUSTRATIVOS para visualizar la UI.
+ * No es el cálculo real: el método francés, la conversión de tasas y la mora se implementan en la lógica de negocio.
+ */
+import { getSesion } from '@/app/stores/session'
+import {
+  ApiError,
+  type Cliente,
+  type Compra,
+  type CompraDraft,
+  type Cuota,
+  type CuentaPorCobrar,
+  type DesgloseDeuda,
+  type EstadoCuenta,
+  type ISODate,
+  type ItemCatalogo,
+  type Pago,
+  type PlanPagos,
+  type Sesion,
+  type Simulacion,
+} from '@/models'
+import { Decimal, gtMoney, sumMoney, toMoney } from '@/shared/lib/decimal'
+import { todayISO } from '@/shared/lib/format'
+import type { Api } from '../contracts'
+import { createSeed, DB_VERSION, type MockCliente, type MockCompra, type MockDb } from './seed'
+
+const STORAGE_KEY = 'kipu-mock-db'
+
+function load(): MockDb {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as MockDb
+      if (parsed.version === DB_VERSION) return parsed
+    }
+  } catch {
+    /* almacenamiento no disponible: usar semilla en memoria */
+  }
+  return createSeed()
+}
+
+let db = load()
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db))
+  } catch {
+    /* sin persistencia */
+  }
+}
+
+export function resetMockDb() {
+  db = createSeed()
+  save()
+}
+
+const delay = (ms = 280) => new Promise((r) => setTimeout(r, ms))
+const nextId = (prefix: string) => `${prefix}-${++db.seq}`
+const clone = <T>(v: T): T => structuredClone(v)
+
+function requireSesion(rol?: Sesion['rol']): Sesion {
+  const s = getSesion()
+  if (!s) throw new ApiError('NO_AUTORIZADO', 'Sesión expirada')
+  if (rol && s.rol !== rol) throw new ApiError('PROHIBIDO', 'Sin permiso')
+  return s
+}
+
+function tiendaActual(): string {
+  const s = requireSesion('ADMIN_NEGOCIO')
+  return s.tiendaId!
+}
+
+function notFound(): never {
+  throw new ApiError('NO_ENCONTRADO', 'No encontrado')
+}
+
+/* ---------- Fechas ---------- */
+
+function parse(iso: ISODate) {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+function toISO(d: Date): ISODate {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+/** Próxima fecha (estrictamente posterior) cuyo día del mes es `dia`. */
+function nextDay(from: ISODate, dia: number): ISODate {
+  const d = parse(from)
+  const c = new Date(d.getFullYear(), d.getMonth(), dia)
+  if (c <= d) c.setMonth(c.getMonth() + 1)
+  return toISO(c)
+}
+function addMonths(iso: ISODate, n: number): ISODate {
+  const d = parse(iso)
+  d.setMonth(d.getMonth() + n)
+  return toISO(d)
+}
+function daysBetween(a: ISODate, b: ISODate) {
+  return Math.round((parse(b).getTime() - parse(a).getTime()) / 86_400_000)
+}
+
+/* ---------- Derivados ---------- */
+
+function comprasVigentes(clienteId: string) {
+  return db.compras.filter((c) => c.clienteId === clienteId && c.estado === 'VIGENTE')
+}
+
+function desglose(cli: MockCliente): DesgloseDeuda {
+  const vigentes = comprasVigentes(cli.id)
+  const capital = sumMoney(vigentes.map((c) => c.total))
+  const interes = sumMoney(vigentes.flatMap((c) => c.cronograma.slice(c.cuotasPagadas).map((q) => q.interes)))
+  const tieneDeuda = vigentes.length > 0
+  const mora = tieneDeuda ? cli.cargos.mora : '0.00'
+  const diasMora = tieneDeuda ? cli.cargos.diasMora : 0
+  return {
+    clienteId: cli.id,
+    moneda: cli.condiciones.moneda,
+    capital,
+    interesCompensatorio: interes,
+    interesMoratorio: mora,
+    diasMora,
+    total: sumMoney([capital, interes, mora]),
+  }
+}
+
+function toCliente(cli: MockCliente): Cliente {
+  const d = desglose(cli)
+  const { tiendaId: _t, cargos: _c, ...rest } = cli
+  return clone({
+    ...rest,
+    deuda: d.total,
+    creditoDisponible: toMoney(Decimal.max(0, new Decimal(cli.condiciones.limiteCredito).minus(d.capital))),
+    estado: d.diasMora > 0 ? 'EN_MORA' : gtMoney(d.total, '0') ? 'CON_DEUDA' : 'AL_DIA',
+  })
+}
+
+function toCompra(c: MockCompra): Compra {
+  const { tiendaId: _t, fechaCorte: _fc, fechaPago: _fp, periodoGracia: _pg, cuota: _q, cronograma: _cr, cuotasPagadas: _cp, ...rest } = c
+  return clone(rest)
+}
+
+function cuotasConEstado(c: MockCompra): Cuota[] {
+  const hoy = todayISO()
+  let proximaMarcada = false
+  return c.cronograma.map((q, i) => {
+    if (i < c.cuotasPagadas || c.estado === 'PAGADA') return { ...q, estado: 'PAGADA' }
+    if (q.fechaVencimiento < hoy) return { ...q, estado: 'VENCIDA' }
+    if (!proximaMarcada) {
+      proximaMarcada = true
+      return { ...q, estado: 'PROXIMA' }
+    }
+    return { ...q, estado: 'PENDIENTE' }
+  })
+}
+
+function planDe(c: MockCompra): PlanPagos {
+  const cli = db.clientes.find((x) => x.id === c.clienteId)!
+  return {
+    compra: toCompra(c),
+    resumen: {
+      moneda: c.moneda,
+      modalidad: c.modalidad,
+      capital: c.total,
+      tipoTasa: cli.condiciones.tipoTasa,
+      periodoTasa: cli.condiciones.periodoTasa,
+      tasa: cli.condiciones.tasa,
+      plazo: c.plazo ?? 1,
+      fechaCompra: c.fecha,
+      fechaCorte: c.fechaCorte,
+      fechaPago: c.fechaPago,
+      periodoGracia: c.periodoGracia,
+      cuota: c.cuota,
+      cronograma: cuotasConEstado(c),
+    },
+  }
+}
+
+function clienteDeTienda(id: string): MockCliente {
+  const tiendaId = tiendaActual()
+  return db.clientes.find((c) => c.id === id && c.tiendaId === tiendaId) ?? notFound()
+}
+
+function estadoCuenta(cli: MockCliente): EstadoCuenta {
+  const d = desglose(cli)
+  const hoy = todayISO()
+  const fechaCorte = nextDay(hoy, cli.condiciones.diaCorte)
+  return {
+    cliente: { id: cli.id, nombre: cli.nombre, documento: cli.documento },
+    moneda: cli.condiciones.moneda,
+    fechaCorte,
+    fechaPago: nextDay(fechaCorte, cli.condiciones.diaPago),
+    compras: comprasVigentes(cli.id)
+      .map(toCompra)
+      .sort((a, b) => a.fecha.localeCompare(b.fecha)),
+    totalCompras: d.capital,
+    intereses: d.interesCompensatorio,
+    mora: d.interesMoratorio,
+    total: d.total,
+  }
+}
+
+/** MOCK: cronograma ilustrativo (amortización constante + interés plano). NO es el método francés. */
+function simulacionIlustrativa(cli: MockCliente, draft: CompraDraft): Simulacion {
+  const capital = sumMoney(draft.items.map((i) => i.subtotal))
+  const cond = cli.condiciones
+  const plazo = draft.modalidad === 'EN_MESES' ? draft.plazoMeses ?? 1 : 1
+  const fechaCorte = nextDay(draft.fecha, cond.diaCorte)
+  const fechaPago = nextDay(fechaCorte, cond.diaPago)
+  const tasaMensual = new Decimal(cond.tasa).dividedBy(100).dividedBy(cond.periodoTasa === 'ANUAL' ? 12 : 1)
+  const interesCuota = draft.modalidad === 'AL_CORTE' ? new Decimal(0) : new Decimal(capital).times(tasaMensual)
+  const amort = new Decimal(capital).dividedBy(plazo)
+
+  let saldo = new Decimal(capital)
+  const cronograma: Cuota[] = Array.from({ length: plazo }, (_, i) => {
+    const ultima = i === plazo - 1
+    const a = ultima ? saldo : amort.toDecimalPlaces(2)
+    saldo = saldo.minus(a)
+    return {
+      numero: i + 1,
+      fechaVencimiento: addMonths(fechaPago, i),
+      cuota: toMoney(a.plus(interesCuota)),
+      interes: toMoney(interesCuota),
+      amortizacion: toMoney(a),
+      saldo: toMoney(saldo),
+      estado: i === 0 ? 'PROXIMA' : 'PENDIENTE',
+    }
+  })
+
+  return {
+    moneda: cond.moneda,
+    modalidad: draft.modalidad,
+    capital,
+    tipoTasa: cond.tipoTasa,
+    periodoTasa: cond.periodoTasa,
+    tasa: cond.tasa,
+    plazo,
+    fechaCompra: draft.fecha,
+    fechaCorte,
+    fechaPago,
+    periodoGracia: daysBetween(draft.fecha, fechaCorte),
+    cuota: cronograma[0].cuota,
+    cronograma,
+  }
+}
+
+function validarDraft(cli: MockCliente, draft: CompraDraft) {
+  if (draft.items.length === 0) throw new ApiError('SIN_ITEMS', 'Agrega al menos un ítem')
+  const total = sumMoney(draft.items.map((i) => i.subtotal))
+  if (gtMoney(total, toCliente(cli).creditoDisponible)) {
+    throw new ApiError('LIMITE_EXCEDIDO', 'Supera el crédito disponible')
+  }
+  if (draft.modalidad === 'EN_MESES') {
+    const p = draft.plazoMeses ?? 0
+    if (p < 1 || p > cli.condiciones.maxMeses) throw new ApiError('PLAZO_INVALIDO', 'Plazo fuera del máximo', { plazoMeses: 'Plazo fuera del máximo' })
+  }
+}
+
+function assertUsuarioLibre(usuario: string, exceptoId?: string) {
+  if (db.usuarios.some((u) => u.usuario === usuario && u.id !== exceptoId)) {
+    throw new ApiError('USUARIO_EXISTE', 'Usuario ya registrado', { usuario: 'Usuario ya registrado' })
+  }
+}
+
+/* ---------- API ---------- */
+
+export const mockApi: Api = {
+  auth: {
+    async login({ usuario, password }) {
+      await delay(450)
+      const u = db.usuarios.find((x) => x.usuario === usuario.trim() && x.password === password)
+      if (!u) throw new ApiError('CREDENCIALES', 'Usuario o contraseña incorrectos')
+      if (u.tiendaId) {
+        const t = db.tiendas.find((x) => x.id === u.tiendaId)
+        if (t?.estado === 'INACTIVA') throw new ApiError('TIENDA_INACTIVA', 'La tienda está dada de baja')
+      }
+      return { usuarioId: u.id, nombre: u.nombre, rol: u.rol, tiendaId: u.tiendaId, clienteId: u.clienteId, token: `mock-${u.id}` }
+    },
+    async logout() {
+      await delay(100)
+    },
+  },
+
+  tiendas: {
+    async list(q) {
+      requireSesion('ADMIN_SISTEMA')
+      await delay()
+      const term = q?.trim().toLowerCase()
+      return clone(db.tiendas.filter((t) => !term || `${t.nombre} ${t.rubro}`.toLowerCase().includes(term)))
+    },
+    async get(id) {
+      requireSesion('ADMIN_SISTEMA')
+      await delay()
+      return clone(db.tiendas.find((t) => t.id === id) ?? notFound())
+    },
+    async create(input, cred) {
+      requireSesion('ADMIN_SISTEMA')
+      await delay(500)
+      assertUsuarioLibre(cred.usuario)
+      const tienda = { ...input, id: nextId('t'), estado: 'ACTIVA' as const, adminUsuario: cred.usuario }
+      db.tiendas.push(tienda)
+      db.usuarios.push({ id: nextId('u'), usuario: cred.usuario, password: cred.password, nombre: input.nombre, rol: 'ADMIN_NEGOCIO', tiendaId: tienda.id })
+      save()
+      return clone(tienda)
+    },
+    async update(id, input) {
+      requireSesion('ADMIN_SISTEMA')
+      await delay(400)
+      const t = db.tiendas.find((x) => x.id === id) ?? notFound()
+      Object.assign(t, input)
+      save()
+      return clone(t)
+    },
+    async setEstado(id, estado) {
+      requireSesion('ADMIN_SISTEMA')
+      await delay(350)
+      const t = db.tiendas.find((x) => x.id === id) ?? notFound()
+      t.estado = estado
+      save()
+      return clone(t)
+    },
+    async setCredenciales(id, cred) {
+      requireSesion('ADMIN_SISTEMA')
+      await delay(400)
+      const t = db.tiendas.find((x) => x.id === id) ?? notFound()
+      const u = db.usuarios.find((x) => x.rol === 'ADMIN_NEGOCIO' && x.tiendaId === id)
+      assertUsuarioLibre(cred.usuario, u?.id)
+      if (u) Object.assign(u, { usuario: cred.usuario, password: cred.password })
+      else db.usuarios.push({ id: nextId('u'), usuario: cred.usuario, password: cred.password, nombre: t.nombre, rol: 'ADMIN_NEGOCIO', tiendaId: id })
+      t.adminUsuario = cred.usuario
+      save()
+      return clone(t)
+    },
+  },
+
+  catalogo: {
+    async list({ tipo, q, soloActivos }) {
+      const tiendaId = tiendaActual()
+      await delay()
+      const term = q?.trim().toLowerCase()
+      return clone(
+        db.items
+          .filter((i) => i.tiendaId === tiendaId && i.tipo === tipo)
+          .filter((i) => !soloActivos || i.estado === 'ACTIVO')
+          .filter((i) => !term || i.nombre.toLowerCase().includes(term))
+          .map(({ tiendaId: _t, ...i }) => i as ItemCatalogo),
+      )
+    },
+    async get(id) {
+      const tiendaId = tiendaActual()
+      await delay()
+      const { tiendaId: _t, ...item } = db.items.find((i) => i.id === id && i.tiendaId === tiendaId) ?? notFound()
+      return clone(item as ItemCatalogo)
+    },
+    async create(input) {
+      const tiendaId = tiendaActual()
+      await delay(450)
+      const item = { ...input, id: nextId('i'), tiendaId } as ItemCatalogo & { tiendaId: string }
+      db.items.push(item)
+      save()
+      const { tiendaId: _t, ...rest } = item
+      return clone(rest as ItemCatalogo)
+    },
+    async update(id, input) {
+      const tiendaId = tiendaActual()
+      await delay(400)
+      const idx = db.items.findIndex((i) => i.id === id && i.tiendaId === tiendaId)
+      if (idx < 0) notFound()
+      db.items[idx] = { ...input, id, tiendaId } as ItemCatalogo & { tiendaId: string }
+      save()
+      return clone({ ...input, id } as ItemCatalogo)
+    },
+    async setEstado(id, estado) {
+      const tiendaId = tiendaActual()
+      await delay(300)
+      const item = db.items.find((i) => i.id === id && i.tiendaId === tiendaId) ?? notFound()
+      item.estado = estado
+      save()
+      const { tiendaId: _t, ...rest } = item
+      return clone(rest as ItemCatalogo)
+    },
+  },
+
+  clientes: {
+    async list(q) {
+      const tiendaId = tiendaActual()
+      await delay()
+      const term = q?.trim().toLowerCase()
+      return db.clientes
+        .filter((c) => c.tiendaId === tiendaId)
+        .filter((c) => !term || `${c.nombre} ${c.documento}`.toLowerCase().includes(term))
+        .map(toCliente)
+    },
+    async get(id) {
+      await delay()
+      return toCliente(clienteDeTienda(id))
+    },
+    async create({ passwordAcceso, ...input }) {
+      const tiendaId = tiendaActual()
+      await delay(450)
+      if (db.clientes.some((c) => c.tiendaId === tiendaId && c.documento === input.documento)) {
+        throw new ApiError('DOCUMENTO_EXISTE', 'Documento ya registrado', { documento: 'Documento ya registrado' })
+      }
+      assertUsuarioLibre(input.documento)
+      const cli: MockCliente = { ...input, id: nextId('c'), tiendaId, cargos: { mora: '0.00', diasMora: 0 } }
+      db.clientes.push(cli)
+      db.usuarios.push({ id: nextId('u'), usuario: input.documento, password: passwordAcceso ?? input.documento, nombre: input.nombre, rol: 'CLIENTE', tiendaId, clienteId: cli.id })
+      save()
+      return toCliente(cli)
+    },
+    async update(id, { passwordAcceso: _p, ...input }) {
+      await delay(400)
+      const cli = clienteDeTienda(id)
+      Object.assign(cli, input)
+      save()
+      return toCliente(cli)
+    },
+    async listCompras(clienteId) {
+      const cli = clienteDeTienda(clienteId)
+      await delay()
+      return db.compras
+        .filter((c) => c.clienteId === cli.id)
+        .sort((a, b) => b.fecha.localeCompare(a.fecha))
+        .map(toCompra)
+    },
+  },
+
+  compras: {
+    async simular(draft) {
+      const cli = clienteDeTienda(draft.clienteId)
+      await delay(600)
+      validarDraft(cli, draft)
+      return simulacionIlustrativa(cli, draft)
+    },
+    async registrar(draft) {
+      const tiendaId = tiendaActual()
+      const cli = clienteDeTienda(draft.clienteId)
+      await delay(600)
+      validarDraft(cli, draft)
+      const sim = simulacionIlustrativa(cli, draft)
+      const compra: MockCompra = {
+        id: nextId('k'),
+        tiendaId,
+        clienteId: cli.id,
+        fecha: draft.fecha,
+        items: draft.items,
+        total: sim.capital,
+        moneda: sim.moneda,
+        modalidad: draft.modalidad,
+        plazo: draft.modalidad === 'EN_MESES' ? sim.plazo : undefined,
+        estado: 'VIGENTE',
+        fechaCorte: sim.fechaCorte,
+        fechaPago: sim.fechaPago,
+        periodoGracia: sim.periodoGracia,
+        cuota: sim.cuota,
+        cronograma: sim.cronograma.map(({ estado: _e, ...q }) => q),
+        cuotasPagadas: 0,
+      }
+      db.compras.push(compra)
+      // Stock simple: solo se descuenta en productos
+      for (const it of draft.items) {
+        const item = db.items.find((i) => i.id === it.itemId)
+        if (item?.tipo === 'PRODUCTO') item.stock = Math.max(0, item.stock - it.cantidad)
+      }
+      save()
+      return toCompra(compra)
+    },
+    async getPlan(compraId) {
+      const s = requireSesion()
+      await delay()
+      const c = db.compras.find((x) => x.id === compraId) ?? notFound()
+      const permitido = s.rol === 'ADMIN_NEGOCIO' ? c.tiendaId === s.tiendaId : s.rol === 'CLIENTE' && c.clienteId === s.clienteId
+      if (!permitido) notFound()
+      return planDe(c)
+    },
+  },
+
+  cobranza: {
+    async listCuentasPorCobrar() {
+      const tiendaId = tiendaActual()
+      await delay()
+      return db.clientes
+        .filter((c) => c.tiendaId === tiendaId)
+        .map((c): CuentaPorCobrar | null => {
+          const d = desglose(c)
+          if (!gtMoney(d.total, '0')) return null
+          const cli = toCliente(c)
+          return { cliente: { id: cli.id, nombre: cli.nombre, documento: cli.documento, estado: cli.estado }, moneda: d.moneda, total: d.total, diasMora: d.diasMora }
+        })
+        .filter((x): x is CuentaPorCobrar => x !== null)
+    },
+    async getDeuda(clienteId) {
+      await delay()
+      return desglose(clienteDeTienda(clienteId))
+    },
+    async getEstadoCuenta(clienteId) {
+      await delay()
+      return estadoCuenta(clienteDeTienda(clienteId))
+    },
+    async previewPago(clienteId) {
+      await delay()
+      const d = desglose(clienteDeTienda(clienteId))
+      return {
+        clienteId,
+        moneda: d.moneda,
+        orden: [
+          { concepto: 'MORA', monto: d.interesMoratorio },
+          { concepto: 'INTERES', monto: d.interesCompensatorio },
+          { concepto: 'CAPITAL', monto: d.capital },
+        ],
+        total: d.total,
+      }
+    },
+    async registrarPago(clienteId) {
+      const tiendaId = tiendaActual()
+      const cli = clienteDeTienda(clienteId)
+      await delay(650)
+      const d = desglose(cli)
+      if (!gtMoney(d.total, '0')) throw new ApiError('SIN_DEUDA', 'El cliente no tiene deuda')
+      const pago: Pago & { tiendaId: string } = {
+        id: nextId('p'),
+        tiendaId,
+        clienteId,
+        clienteNombre: cli.nombre,
+        fecha: todayISO(),
+        moneda: d.moneda,
+        aplicado: [
+          { concepto: 'MORA', monto: d.interesMoratorio },
+          { concepto: 'INTERES', monto: d.interesCompensatorio },
+          { concepto: 'CAPITAL', monto: d.capital },
+        ],
+        total: d.total,
+      }
+      for (const c of comprasVigentes(cli.id)) {
+        c.estado = 'PAGADA'
+        c.cuotasPagadas = c.cronograma.length
+      }
+      cli.cargos = { mora: '0.00', diasMora: 0 }
+      db.pagos.push(pago)
+      save()
+      const { tiendaId: _t, ...rest } = pago
+      return clone(rest)
+    },
+    async getPago(pagoId) {
+      const tiendaId = tiendaActual()
+      await delay()
+      const { tiendaId: t, ...pago } = db.pagos.find((p) => p.id === pagoId) ?? notFound()
+      if (t !== tiendaId) notFound()
+      return clone(pago)
+    },
+  },
+
+  inicio: {
+    async resumen() {
+      const tiendaId = tiendaActual()
+      await delay()
+      const clientes = db.clientes.filter((c) => c.tiendaId === tiendaId)
+      const hoy = todayISO()
+      return {
+        moneda: 'PEN',
+        porCobrar: sumMoney(clientes.map((c) => desglose(c).total)),
+        clientesEnMora: clientes.filter((c) => desglose(c).diasMora > 0).length,
+        comprasHoy: db.compras.filter((c) => c.tiendaId === tiendaId && c.fecha === hoy).length,
+      }
+    },
+  },
+
+  miCuenta: {
+    async resumen() {
+      const s = requireSesion('CLIENTE')
+      await delay()
+      const cli = db.clientes.find((c) => c.id === s.clienteId) ?? notFound()
+      const t = db.tiendas.find((x) => x.id === cli.tiendaId)!
+      const proximo = comprasVigentes(cli.id)
+        .flatMap((c) => cuotasConEstado(c))
+        .filter((q) => q.estado !== 'PAGADA')
+        .map((q) => q.fechaVencimiento)
+        .sort()[0]
+      return {
+        cliente: toCliente(cli),
+        tienda: { nombre: t.nombre, rubro: t.rubro, direccion: t.direccion, telefono: t.telefono },
+        proximoPago: proximo,
+      }
+    },
+    async compras() {
+      const s = requireSesion('CLIENTE')
+      await delay()
+      return db.compras
+        .filter((c) => c.clienteId === s.clienteId)
+        .sort((a, b) => b.fecha.localeCompare(a.fecha))
+        .map(toCompra)
+    },
+    async planes() {
+      const s = requireSesion('CLIENTE')
+      await delay()
+      return db.compras
+        .filter((c) => c.clienteId === s.clienteId && c.modalidad === 'EN_MESES')
+        .sort((a, b) => b.fecha.localeCompare(a.fecha))
+        .map(planDe)
+    },
+    async estadoCuenta() {
+      const s = requireSesion('CLIENTE')
+      await delay()
+      return estadoCuenta(db.clientes.find((c) => c.id === s.clienteId) ?? notFound())
+    },
+  },
+}

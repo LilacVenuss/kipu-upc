@@ -1,0 +1,103 @@
+/**
+ * Contratos que el frontend espera consumir.
+ * No son endpoints: la implementación mock y la futura implementación HTTP cumplen estas interfaces.
+ * La tienda y el cliente se resuelven desde la sesión, nunca se envían desde la UI.
+ */
+import type {
+  CatalogoFiltro,
+} from './filters'
+import type {
+  Cliente,
+  ClienteInput,
+  Compra,
+  CompraDraft,
+  Credenciales,
+  CuentaPorCobrar,
+  DesgloseDeuda,
+  EstadoCuenta,
+  EstadoItem,
+  EstadoTienda,
+  ItemCatalogo,
+  ItemCatalogoInput,
+  Pago,
+  PagoPreview,
+  PlanPagos,
+  ResumenCliente,
+  ResumenNegocio,
+  Sesion,
+  Simulacion,
+  Tienda,
+  TiendaInput,
+} from '@/models'
+
+export type { CatalogoFiltro }
+
+export interface AuthService {
+  login(credenciales: Credenciales): Promise<Sesion>
+  logout(): Promise<void>
+}
+
+export interface TiendasService {
+  list(q?: string): Promise<Tienda[]>
+  get(id: string): Promise<Tienda>
+  create(tienda: TiendaInput, credenciales: Credenciales): Promise<Tienda>
+  update(id: string, tienda: TiendaInput): Promise<Tienda>
+  setEstado(id: string, estado: EstadoTienda): Promise<Tienda>
+  setCredenciales(id: string, credenciales: Credenciales): Promise<Tienda>
+}
+
+export interface CatalogoService {
+  list(filtro: CatalogoFiltro): Promise<ItemCatalogo[]>
+  get(id: string): Promise<ItemCatalogo>
+  create(item: ItemCatalogoInput): Promise<ItemCatalogo>
+  update(id: string, item: ItemCatalogoInput): Promise<ItemCatalogo>
+  setEstado(id: string, estado: EstadoItem): Promise<ItemCatalogo>
+}
+
+export interface ClientesService {
+  list(q?: string): Promise<Cliente[]>
+  get(id: string): Promise<Cliente>
+  create(cliente: ClienteInput): Promise<Cliente>
+  update(id: string, cliente: ClienteInput): Promise<Cliente>
+  listCompras(clienteId: string): Promise<Compra[]>
+}
+
+export interface ComprasService {
+  /** El cálculo (método francés, conversión de tasas, gracia) vive en la lógica de negocio. */
+  simular(draft: CompraDraft): Promise<Simulacion>
+  registrar(draft: CompraDraft): Promise<Compra>
+  getPlan(compraId: string): Promise<PlanPagos>
+}
+
+export interface CobranzaService {
+  listCuentasPorCobrar(): Promise<CuentaPorCobrar[]>
+  getDeuda(clienteId: string): Promise<DesgloseDeuda>
+  getEstadoCuenta(clienteId: string): Promise<EstadoCuenta>
+  previewPago(clienteId: string): Promise<PagoPreview>
+  /** Pago total: no existen pagos parciales. */
+  registrarPago(clienteId: string): Promise<Pago>
+  getPago(pagoId: string): Promise<Pago>
+}
+
+export interface InicioService {
+  resumen(): Promise<ResumenNegocio>
+}
+
+/** Consultas del rol Cliente, limitadas al cliente de la sesión. */
+export interface MiCuentaService {
+  resumen(): Promise<ResumenCliente>
+  compras(): Promise<Compra[]>
+  planes(): Promise<PlanPagos[]>
+  estadoCuenta(): Promise<EstadoCuenta>
+}
+
+export interface Api {
+  auth: AuthService
+  tiendas: TiendasService
+  catalogo: CatalogoService
+  clientes: ClientesService
+  compras: ComprasService
+  cobranza: CobranzaService
+  inicio: InicioService
+  miCuenta: MiCuentaService
+}

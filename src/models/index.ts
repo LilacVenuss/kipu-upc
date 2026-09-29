@@ -1,0 +1,264 @@
+/** Monto decimal con 2 decimales, siempre como string para no perder precisión. Ej: "123.45" */
+export type Money = string
+/** Tasa en porcentaje con al menos 7 decimales, como string. Ej: "2.5000000" = 2.5 % */
+export type Rate = string
+/** Fecha ISO sin hora. Ej: "2026-09-29" */
+export type ISODate = string
+
+export type Rol = 'ADMIN_SISTEMA' | 'ADMIN_NEGOCIO' | 'CLIENTE'
+
+export interface Sesion {
+  usuarioId: string
+  nombre: string
+  rol: Rol
+  token: string
+  tiendaId?: string
+  clienteId?: string
+}
+
+export interface Credenciales {
+  usuario: string
+  password: string
+}
+
+/* ---------- Tiendas ---------- */
+
+export type EstadoTienda = 'ACTIVA' | 'INACTIVA'
+
+export interface Tienda {
+  id: string
+  nombre: string
+  rubro: string
+  ruc?: string
+  direccion?: string
+  telefono?: string
+  estado: EstadoTienda
+  adminUsuario: string
+}
+
+export type TiendaInput = Omit<Tienda, 'id' | 'estado' | 'adminUsuario'>
+
+/* ---------- Productos y servicios ---------- */
+
+export type ModalidadCredito = 'AL_CORTE' | 'EN_MESES'
+export type EstadoItem = 'ACTIVO' | 'INACTIVO'
+export type TipoItem = 'PRODUCTO' | 'SERVICIO'
+
+interface ItemBase {
+  id: string
+  imagenUrl?: string
+  nombre: string
+  descripcion?: string
+  proveedor?: string
+  precioContado: Money
+  precioCredito: Money
+  modalidades: ModalidadCredito[]
+  estado: EstadoItem
+}
+
+export interface Producto extends ItemBase {
+  tipo: 'PRODUCTO'
+  marca?: string
+  unidadMedida: string
+  stock: number
+}
+
+export interface Servicio extends ItemBase {
+  tipo: 'SERVICIO'
+}
+
+export type ItemCatalogo = Producto | Servicio
+export type ItemCatalogoInput = Omit<Producto, 'id'> | Omit<Servicio, 'id'>
+
+/* ---------- Clientes ---------- */
+
+export type Moneda = 'PEN' | 'USD'
+export type TipoTasa = 'NOMINAL' | 'EFECTIVA'
+export type PeriodoTasa = 'ANUAL' | 'MENSUAL'
+export type Capitalizacion = 'DIARIA' | 'MENSUAL'
+
+export interface CondicionesFinancieras {
+  moneda: Moneda
+  tipoTasa: TipoTasa
+  periodoTasa: PeriodoTasa
+  /** Solo aplica a tasa nominal */
+  capitalizacion?: Capitalizacion
+  tasa: Rate
+  tasaMoratoria: Rate
+  limiteCredito: Money
+  maxMeses: number
+  /** Día del mes (1–28) */
+  diaCorte: number
+  /** Día del mes (1–28) */
+  diaPago: number
+}
+
+export type EstadoCliente = 'AL_DIA' | 'CON_DEUDA' | 'EN_MORA'
+
+export interface Cliente {
+  id: string
+  nombre: string
+  documento: string
+  telefono?: string
+  direccion?: string
+  condiciones: CondicionesFinancieras
+  deuda: Money
+  creditoDisponible: Money
+  estado: EstadoCliente
+}
+
+export type ClienteInput = Pick<Cliente, 'nombre' | 'documento' | 'telefono' | 'direccion' | 'condiciones'> & {
+  /** Contraseña de consulta del cliente; su usuario es el documento (solo al registrar) */
+  passwordAcceso?: string
+}
+
+/* ---------- Compras ---------- */
+
+export interface CompraItem {
+  itemId: string
+  nombre: string
+  tipo: TipoItem
+  cantidad: number
+  precioCredito: Money
+  subtotal: Money
+}
+
+export interface CompraDraft {
+  clienteId: string
+  fecha: ISODate
+  items: CompraItem[]
+  modalidad: ModalidadCredito
+  plazoMeses?: number
+}
+
+export type EstadoCuota = 'PENDIENTE' | 'PROXIMA' | 'VENCIDA' | 'PAGADA'
+
+export interface Cuota {
+  numero: number
+  fechaVencimiento: ISODate
+  cuota: Money
+  interes: Money
+  amortizacion: Money
+  saldo: Money
+  estado: EstadoCuota
+}
+
+export interface Simulacion {
+  moneda: Moneda
+  modalidad: ModalidadCredito
+  capital: Money
+  tipoTasa: TipoTasa
+  periodoTasa: PeriodoTasa
+  tasa: Rate
+  plazo: number
+  fechaCompra: ISODate
+  fechaCorte: ISODate
+  fechaPago: ISODate
+  /** Días de gracia entre la compra y el inicio del cronograma */
+  periodoGracia: number
+  cuota: Money
+  cronograma: Cuota[]
+}
+
+export type EstadoCompra = 'VIGENTE' | 'PAGADA'
+
+export interface Compra {
+  id: string
+  clienteId: string
+  fecha: ISODate
+  items: CompraItem[]
+  total: Money
+  moneda: Moneda
+  modalidad: ModalidadCredito
+  plazo?: number
+  estado: EstadoCompra
+}
+
+export interface PlanPagos {
+  compra: Compra
+  resumen: Simulacion
+}
+
+/* ---------- Deuda, estado de cuenta y pagos ---------- */
+
+export interface DesgloseDeuda {
+  clienteId: string
+  moneda: Moneda
+  capital: Money
+  interesCompensatorio: Money
+  interesMoratorio: Money
+  diasMora: number
+  total: Money
+}
+
+export interface CuentaPorCobrar {
+  cliente: Pick<Cliente, 'id' | 'nombre' | 'documento' | 'estado'>
+  moneda: Moneda
+  total: Money
+  diasMora: number
+}
+
+export interface EstadoCuenta {
+  cliente: Pick<Cliente, 'id' | 'nombre' | 'documento'>
+  moneda: Moneda
+  fechaCorte: ISODate
+  fechaPago: ISODate
+  compras: Compra[]
+  totalCompras: Money
+  intereses: Money
+  mora: Money
+  total: Money
+}
+
+export type ConceptoPago = 'MORA' | 'INTERES' | 'CAPITAL'
+
+export interface LineaPago {
+  concepto: ConceptoPago
+  monto: Money
+}
+
+export interface PagoPreview {
+  clienteId: string
+  moneda: Moneda
+  /** Siempre en el orden Mora → Interés compensatorio → Capital */
+  orden: LineaPago[]
+  total: Money
+}
+
+export interface Pago {
+  id: string
+  clienteId: string
+  clienteNombre: string
+  fecha: ISODate
+  moneda: Moneda
+  aplicado: LineaPago[]
+  total: Money
+}
+
+/* ---------- Resúmenes ---------- */
+
+export interface ResumenNegocio {
+  moneda: Moneda
+  porCobrar: Money
+  clientesEnMora: number
+  comprasHoy: number
+}
+
+export interface ResumenCliente {
+  cliente: Cliente
+  tienda: Pick<Tienda, 'nombre' | 'rubro' | 'direccion' | 'telefono'>
+  proximoPago?: ISODate
+}
+
+/* ---------- Errores ---------- */
+
+export class ApiError extends Error {
+  readonly code: string
+  readonly fieldErrors?: Record<string, string>
+  constructor(code: string, message: string, fieldErrors?: Record<string, string>) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+    this.fieldErrors = fieldErrors
+  }
+}
