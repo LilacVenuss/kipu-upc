@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import { useSessionStore } from '@/app/stores/session'
 import { useResumenNegocio } from '@/services/queries'
 import { StatCard } from '@/shared/components/finance'
-import { KipuLogo } from '@/shared/components/KipuLogo'
 import { Money } from '@/shared/components/Money'
 import { QueryView } from '@/shared/components/States'
 import { ScreenLayout } from '@/shared/layouts/ScreenLayout'
@@ -15,7 +14,7 @@ export default function InicioPage() {
   const query = useResumenNegocio()
 
   return (
-    <ScreenLayout title="Inicio" large actions={<KipuLogo className="h-7" />}>
+    <ScreenLayout title="Inicio" large>
       <p className="-mt-1 mb-5 px-1 text-muted">{nombre}</p>
       <QueryView
         query={query}

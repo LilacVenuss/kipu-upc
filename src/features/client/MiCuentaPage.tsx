@@ -2,7 +2,6 @@ import { CalendarClock, LogOut, MapPin, Phone, Store } from 'lucide-react'
 import { useLogout } from '@/app/useLogout'
 import { useMiResumen } from '@/services/queries'
 import { CreditMeter } from '@/shared/components/finance'
-import { KipuLogo } from '@/shared/components/KipuLogo'
 import { Money } from '@/shared/components/Money'
 import { QueryView } from '@/shared/components/States'
 import { StatusChip } from '@/shared/components/StatusChip'
@@ -22,7 +21,6 @@ export default function MiCuentaPage() {
       large
       actions={
         <>
-          <KipuLogo className="h-7" />
           <IconButton icon={LogOut} label="Cerrar sesión" onClick={logout} />
         </>
       }

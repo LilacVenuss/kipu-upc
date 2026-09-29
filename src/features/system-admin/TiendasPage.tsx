@@ -2,7 +2,7 @@ import { LogOut, Plus, Store } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { useLogout } from '@/app/useLogout'
 import { useTiendas } from '@/services/queries'
-import { Avatar, KipuLogo } from '@/shared/components/KipuLogo'
+import { Avatar } from '@/shared/components/KipuLogo'
 import { ListItem } from '@/shared/components/ListItem'
 import { EmptyState, QueryView } from '@/shared/components/States'
 import { StatusChip } from '@/shared/components/StatusChip'
@@ -21,7 +21,6 @@ export default function TiendasPage() {
       large
       actions={
         <>
-          <KipuLogo className="h-7" />
           <IconButton icon={LogOut} label="Cerrar sesión" onClick={logout} />
         </>
       }
