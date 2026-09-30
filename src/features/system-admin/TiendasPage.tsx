@@ -1,6 +1,5 @@
 import {
   Apple,
-  ArrowRight,
   Beef,
   Croissant,
   Drumstick,
@@ -19,6 +18,7 @@ import { useDeferredValue, useState, type CSSProperties, type ReactNode } from '
 import { Link } from 'react-router'
 import type { Tienda } from '@/models'
 import { useTiendas } from '@/services/queries'
+import { ArrowCircle } from '@/shared/components/ArrowCircle'
 import { Avatar } from '@/shared/components/KipuLogo'
 import { EmptyState, QueryView } from '@/shared/components/States'
 import { StatusChip } from '@/shared/components/StatusChip'
@@ -89,9 +89,7 @@ function TiendaCard({ tienda: t, index }: { tienda: Tienda; index: number }) {
             </div>
           )}
         </div>
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-kipu-dark text-white" aria-hidden>
-          <ArrowRight className="size-5" strokeWidth={2.25} />
-        </span>
+        <ArrowCircle />
       </Link>
     </li>
   )
