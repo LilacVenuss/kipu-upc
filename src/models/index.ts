@@ -30,6 +30,10 @@ export interface Tienda {
   nombre: string
   rubro: string
   ruc?: string
+  /** Correo del responsable (avisos de la plataforma) */
+  correo?: string
+  ciudad?: string
+  distrito?: string
   direccion?: string
   telefono?: string
   estado: EstadoTienda
@@ -118,7 +122,11 @@ export type EstadoCliente = 'AL_DIA' | 'CON_DEUDA' | 'EN_MORA'
 
 export interface Cliente {
   id: string
+  /** Nombre completo para mostrar: nombres + apellidos */
   nombre: string
+  nombres: string
+  apellidos: string
+  fechaNacimiento: ISODate
   documento: string
   telefono?: string
   direccion?: string
@@ -128,7 +136,7 @@ export interface Cliente {
   estado: EstadoCliente
 }
 
-export type ClienteInput = Pick<Cliente, 'nombre' | 'documento' | 'telefono' | 'direccion' | 'condiciones'> & {
+export type ClienteInput = Pick<Cliente, 'nombres' | 'apellidos' | 'fechaNacimiento' | 'documento' | 'telefono' | 'direccion' | 'condiciones'> & {
   /** Contraseña de consulta del cliente; su usuario es el documento (solo al registrar) */
   passwordAcceso?: string
 }
@@ -258,16 +266,26 @@ export interface Pago {
 
 /* ---------- Resúmenes ---------- */
 
+export interface ProximoPago {
+  clienteId: string
+  cliente: string
+  /** Cuota que vence */
+  monto: Money
+  fecha: ISODate
+}
+
 export interface ResumenNegocio {
   moneda: Moneda
   porCobrar: Money
   clientesEnMora: number
   comprasHoy: number
+  /** Próxima cuota de cada cliente (hoy o después), de la más cercana a la más lejana */
+  proximosPagos: ProximoPago[]
 }
 
 export interface ResumenCliente {
   cliente: Cliente
-  tienda: Pick<Tienda, 'nombre' | 'rubro' | 'direccion' | 'telefono'>
+  tienda: Pick<Tienda, 'nombre' | 'rubro' | 'direccion' | 'distrito' | 'ciudad' | 'telefono'>
   proximoPago?: ISODate
 }
 

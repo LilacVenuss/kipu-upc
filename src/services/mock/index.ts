@@ -326,7 +326,10 @@ export const mockApi: Api = {
         nombre: p.negocio,
         rubro: p.rubro,
         ruc: p.ruc,
-        direccion: `${p.direccion}, ${p.distrito}, ${p.ciudad}`,
+        correo: p.correo,
+        ciudad: p.ciudad,
+        distrito: p.distrito,
+        direccion: p.direccion,
         telefono: p.celular,
         estado: 'ACTIVA',
         adminUsuario: p.dni,
@@ -353,7 +356,7 @@ export const mockApi: Api = {
       requireSesion('ADMIN_SISTEMA')
       await delay()
       const term = q?.trim().toLowerCase()
-      return clone(db.tiendas.filter((t) => !term || `${t.nombre} ${t.rubro} ${t.direccion ?? ''}`.toLowerCase().includes(term)))
+      return clone(db.tiendas.filter((t) => !term || `${t.nombre} ${t.rubro} ${t.direccion ?? ''} ${t.distrito ?? ''} ${t.ciudad ?? ''}`.toLowerCase().includes(term)))
     },
     async get(id) {
       requireSesion('ADMIN_SISTEMA')
@@ -477,16 +480,19 @@ export const mockApi: Api = {
         throw new ApiError('DOCUMENTO_EXISTE', 'Documento ya registrado', { documento: 'Documento ya registrado' })
       }
       assertUsuarioLibre(input.documento)
-      const cli: MockCliente = { ...input, id: nextId('c'), tiendaId, cargos: { mora: '0.00', diasMora: 0 } }
+      const nombre = `${input.nombres} ${input.apellidos}`
+      const cli: MockCliente = { ...input, nombre, id: nextId('c'), tiendaId, cargos: { mora: '0.00', diasMora: 0 } }
       db.clientes.push(cli)
-      db.usuarios.push({ id: nextId('u'), usuario: input.documento, password: passwordAcceso ?? input.documento, nombre: input.nombre, rol: 'CLIENTE', tiendaId, clienteId: cli.id })
+      db.usuarios.push({ id: nextId('u'), usuario: input.documento, password: passwordAcceso ?? input.documento, nombre, rol: 'CLIENTE', tiendaId, clienteId: cli.id })
       save()
       return toCliente(cli)
     },
     async update(id, { passwordAcceso: _p, ...input }) {
       await delay(400)
       const cli = clienteDeTienda(id)
-      Object.assign(cli, input)
+      Object.assign(cli, input, { nombre: `${input.nombres} ${input.apellidos}` })
+      const u = db.usuarios.find((x) => x.clienteId === cli.id)
+      if (u) u.nombre = cli.nombre
       save()
       return toCliente(cli)
     },
@@ -636,6 +642,15 @@ export const mockApi: Api = {
         porCobrar: sumMoney(clientes.map((c) => desglose(c).total)),
         clientesEnMora: clientes.filter((c) => desglose(c).diasMora > 0).length,
         comprasHoy: db.compras.filter((c) => c.tiendaId === tiendaId && c.fecha === hoy).length,
+        proximosPagos: clientes
+          .flatMap((cli) => {
+            const cuota = comprasVigentes(cli.id)
+              .flatMap((c) => cuotasConEstado(c))
+              .filter((q) => q.estado !== 'PAGADA' && q.fechaVencimiento >= hoy)
+              .sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento))[0]
+            return cuota ? [{ clienteId: cli.id, cliente: cli.nombre, monto: cuota.cuota, fecha: cuota.fechaVencimiento }] : []
+          })
+          .sort((a, b) => a.fecha.localeCompare(b.fecha)),
       }
     },
   },
@@ -653,7 +668,7 @@ export const mockApi: Api = {
         .sort()[0]
       return {
         cliente: toCliente(cli),
-        tienda: { nombre: t.nombre, rubro: t.rubro, direccion: t.direccion, telefono: t.telefono },
+        tienda: { nombre: t.nombre, rubro: t.rubro, direccion: t.direccion, distrito: t.distrito, ciudad: t.ciudad, telefono: t.telefono },
         proximoPago: proximo,
       }
     },

@@ -6,6 +6,22 @@ import { isPositive } from './decimal'
 
 export const requerido = (msg = 'Obligatorio') => z.string().trim().min(1, msg)
 
+/** Edad mínima de un cliente (compras a crédito). */
+export const EDAD_MINIMA = 18
+
+/** Fecha local (AAAA-MM-DD) de hoy menos `anios` años. */
+export function haceAnios(anios: number): string {
+  const d = new Date()
+  d.setFullYear(d.getFullYear() - anios)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export const fechaNacimiento = (msg = 'Ingresa la fecha de nacimiento') =>
+  requerido(msg)
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha no válida')
+    .refine((v) => v <= haceAnios(EDAD_MINIMA), `Debe ser mayor de ${EDAD_MINIMA} años`)
+    .refine((v) => v >= '1900-01-01', 'Fecha no válida')
+
 /** Monto > 0 con máximo 2 decimales. */
 export const montoPositivo = requerido().regex(/^\d+(\.\d{1,2})?$/, 'Monto con hasta 2 decimales').refine(isPositive, 'Debe ser mayor a 0')
 

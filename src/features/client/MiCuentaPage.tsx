@@ -6,6 +6,7 @@ import { QueryView } from '@/shared/components/States'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { ScreenLayout } from '@/shared/layouts/ScreenLayout'
 import { formatDate } from '@/shared/lib/format'
+import { ubicacion } from '@/shared/lib/ubicaciones'
 import { Card, SectionTitle } from '@/shared/ui/Card'
 import { Skeleton } from '@/shared/ui/Skeleton'
 
@@ -52,10 +53,10 @@ export default function MiCuentaPage() {
                 <Store className="size-5 text-kipu-dark" aria-hidden />
                 {tienda.nombre}
               </p>
-              {tienda.direccion && (
+              {(tienda.direccion || tienda.distrito || tienda.ciudad) && (
                 <p className="flex items-center gap-3 text-[15px] text-muted">
                   <MapPin className="size-5 shrink-0" aria-hidden />
-                  {tienda.direccion}
+                  {ubicacion(tienda.direccion, tienda.distrito, tienda.ciudad)}
                 </p>
               )}
               {tienda.telefono && (

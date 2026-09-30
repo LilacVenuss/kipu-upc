@@ -1,3 +1,8 @@
+/** Une dirección, distrito y ciudad omitiendo vacíos y repetidos (distrito Trujillo, ciudad Trujillo). */
+export function ubicacion(...partes: (string | undefined)[]): string {
+  return [...new Set(partes.filter(Boolean))].join(', ')
+}
+
 /** Ciudades del Perú (capitales de departamento y ciudades principales), en orden alfabético. */
 export const CIUDADES = [
   'Abancay',

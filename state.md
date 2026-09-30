@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-09-30 (commit `15aebeb`).
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-09-30 (commit `f721f83` + cambios sin commit).
 
 ## Contexto
 
@@ -41,6 +41,9 @@
 | `4ffe841` | Bienvenida: botones "Iniciar sesión" y "Registrarme" (ya no se toca cualquier parte). Login rediseñado según mockup del usuario: robot de fondo (`public/login-robot.webp`, recortado del mockup), card blanca, "DNI" (placeholder "Ingresa tu DNI"), botón "Ingresar" sin flecha, el campo DNI solo acepta números (8–12, descarta letras al escribir), "¿Olvidaste tu contraseña?" y captcha "No soy un robot" solo visuales, "¿No tienes cuenta? Regístrate". Ruta `/registro` provisional (pantalla "disponible pronto") |
 | `2c082de` | Registro: `/registro` elige "Registrarme como cliente" o "Solicitar registro de negocio"; `/registro/cliente` (DNI, nombres, apellidos, fecha de nacimiento (mayor de 18), correo, celular, contraseña + confirmar, captcha; botón "Crear cuenta" solo valida, aún no crea la cuenta); `/registro/negocio` (nombres y apellidos del responsable, DNI, correo, celular, negocio, RUC opcional, rubro, ciudad, distrito, dirección, contraseña, captcha; sin campo usuario; "Enviar solicitud" abre aviso "Solicitud enviada correctamente" → "Entendido" lleva a bienvenida; aún no guarda la solicitud). Ilustraciones recortadas del mockup (`public/registro-*.webp`, flecha borrada). Piezas comunes en `src/features/auth/AuthLayout.tsx` (layout, IconInput, DigitsInput, PasswordInput, IconSelect, Captcha); login migrado a ellas. Ciudades del Perú y 43 distritos de Lima en `src/shared/lib/ubicaciones.ts`: si la ciudad es Lima el distrito se elige de la lista, si no se escribe. `NoticeDialog` nuevo en `ConfirmDialog.tsx`. Fix: flecha del `SelectInput` usa `bg-position-[...]` (tailwind-merge la borraba al cambiar el fondo) |
 | `15aebeb` | Admin Sistema: botón "Registrar tienda" reemplazado por "Verificar postulaciones" (se quitó `RegistrarTiendaPage` y la ruta `tiendas/nueva`). `/sistema/postulaciones`: bloques como Tiendas (nombre, rubro, distrito y ciudad, flecha), de la más antigua a la más reciente. `/sistema/postulaciones/:id`: todos los datos del formulario (Responsable / Negocio) y al final "Denegar" y "Aceptar" con confirmación. Aceptar crea la tienda (dirección = dirección, distrito, ciudad; teléfono = celular) y el acceso del responsable con su DNI y la contraseña que eligió; Denegar la quita. "Enviar solicitud" del registro de negocio ya guarda la postulación (rechaza DNI con cuenta o con solicitud pendiente). Servicio `postulaciones` en contrato + mock (`DB_VERSION = 3`, 3 postulaciones de ejemplo). Icono de rubro compartido en `system-admin/rubros.tsx` |
+| _(sin commit)_ | Tienda con `correo`, `ciudad` y `distrito` propios (modelo, mock, seed, formulario de detalle de tienda con ciudad/distrito como en el registro; lista de tiendas y "Mi cuenta" del cliente muestran dirección, distrito y ciudad con `ubicacion()`). Aceptar postulación copia esos campos por separado. Cliente con `nombres`, `apellidos` y `fechaNacimiento` (`nombre` queda como nombre completo derivado); formulario del Admin Negocio igualado al registro (mayor de 18) y detalle del cliente muestra "Nació el …". Validación de fecha de nacimiento compartida en `shared/lib/forms.ts`. Mock `DB_VERSION = 5` |
+| _(sin commit)_ | Inicio del Admin Sistema rediseñado según mockup: "Panel de administración" con robot (`public/admin-robot.webp`, recortado del mockup con bordes difuminados), fondo menta con manchas azul/verde, subtítulo "N tiendas registradas", tarjetas Postulaciones (azul, fondo azul claro `#EFF6FF` y contorno azul fijo; pendientes; lleva a la lista de postulaciones), Activas e Inactivas (Inactivas en azul `#1D4ED8`; sin flecha, filtran la lista), buscador + botón de filtros (sheet por estado y rubro), robot entero sobre las tarjetas (las tarjetas tapan el borde inferior del recorte), tiendas con avatar menta/azul alternado y chip con punto. Sin botón "Verificar postulaciones": se entra desde la tarjeta Postulaciones. `AppBar` acepta `transparente` |
+| _(sin commit)_ | Inicio del Admin Negocio rediseñado según mockup: fondo "Aurora" estático (degradados radiales crema/durazno/naranja con toque menta, estilo sugerido por la skill ui-ux-pro-max), "Hola" + nombre + chip naranja "Administrador del Negocio", robot con monedas **sin fondo** (`public/negocio-robot.webp`, recortado con `@imgly/background-removal-node` en el scratchpad y máscara reforzada por color), tarjeta "Por cobrar" compacta sin gráfico (monto con dígitos proporcionales, flecha › que lleva a cobros) y botón "Registrar compra" con el verde del login (`bg-primary` + `text-on-primary`), indicadores En mora (lleva a cobros) y Hoy, "Próximos pagos" (próxima cuota de cada cliente, 3 más cercanas, "Ver todos" → cobros). Sin accesos Clientes/Cobros/Productos. Barra inferior del Admin Negocio sin "Más". `ResumenNegocio.proximosPagos` nuevo en contrato y mock |
 
 ## Decisiones tomadas
 
@@ -50,13 +53,15 @@
 - Botones con carga: el texto no se mueve (spinner en el lugar del icono o superpuesto).
 - Montos y tasas como **string** (sin floats); tasas con ≥7 decimales, dinero con 2. El frontend **no calcula** finanzas: el mock usa valores ilustrativos (no es método francés).
 - Acceso del cliente: usuario = documento + contraseña definida al registrarlo (supuesto; confirmar con el profesor).
-- "Más" (Admin Negocio) es un sheet, no una pantalla; ahora solo tiene "Cuentas por cobrar".
+- Admin Negocio ya no tiene "Más" en la barra inferior; Cuentas por cobrar se abre desde el inicio.
 - Modalidad de compra: solo se ofrecen las modalidades que permiten todos los ítems.
 - Tiendas: tarjeta "INACTIVAS / Dadas de baja" (no "Pausa"). Rubro con icono por tipo.
 - Stock: umbral "Poco stock" = 10 en `src/features/business/catalogo/stock.ts`. Colores propios `stock-out`/`stock-low` (no se tocaron mora/vencido).
 - Imagen del producto: se pide al registrar (brief lo exige), no al editar.
 - Eliminar ítem: compras previas conservan nombre y precio (snapshot).
 - Bienvenida: textos redactados por Claude para los mensajes 2–4 (el 1 es del usuario). Imágenes del usuario convertidas a WebP (~100 KB).
+- Azul de acento (solo inicio del Admin Sistema, según mockup): texto `#1D4ED8`, fondo `#DBEAFE`. Verde de botones = el del login.
+- Acento naranja del rol Admin Negocio: texto `#C2410C` sobre `#FFEDD5`. Inicio del Admin Negocio usa el verde del login (`#16E085` con texto `#064E3B`), no verde oscuro.
 - Commits sin coautor; mensajes en español, estilo `feat:`/`chore:`.
 - Login solo con DNI: todas las cuentas usan DNI como usuario (mock `DB_VERSION = 2`, reinicia datos guardados). El admin del negocio se registra con DNI de 8 dígitos en el formulario de tienda. Login acepta 8–12 porque el documento del cliente admite 8–12.
 - Registro de usuarios: el usuario lo pidió (antes figuraba "auto-registro" como fuera de alcance). Todos los campos del registro son obligatorios, captcha incluido. Botones sin flecha. DNI 8 dígitos, celular 9 dígitos que empieza con 9 (solo números), correo con formato válido, RUC opcional de 11 dígitos, contraseña mínimo 6. Nombres y apellidos en campos separados. Fecha de nacimiento solo para cliente, edad mínima 18 (supuesto: compra a crédito). El dueño del negocio ingresará con su DNI.
@@ -66,7 +71,6 @@
 
 - Registro de cliente: conectar "Crear cuenta" al servicio (¿a qué tienda queda asociado el cliente?).
 - Correos de postulación (aceptada / denegada): pendientes, marcados en `services/mock/index.ts`.
-- La tienda no guarda correo, ciudad ni distrito como campos propios (van dentro de la dirección); revisar si el detalle de tienda debe mostrarlos.
 - Hacer funcionales: captcha "No soy un robot" y "¿Olvidaste tu contraseña?".
 - Confirmar con el profesor: acceso del cliente, regla de modalidades mixtas, moneda de la tienda (catálogo muestra PEN fijo).
 - Decisiones de backend (ver plan): endpoints, auth definitiva, cálculo financiero real, subida de imágenes, persistencia.

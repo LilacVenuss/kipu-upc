@@ -53,7 +53,7 @@ export interface MockDb {
   postulaciones: MockPostulacion[]
 }
 
-export const DB_VERSION = 3
+export const DB_VERSION = 5
 
 function isoOffset(days: number): string {
   const d = new Date()
@@ -78,9 +78,9 @@ export function createSeed(): MockDb {
       { id: 'u-c4', usuario: '46789123', password: 'kipu123', nombre: 'Ana Torres', rol: 'CLIENTE', tiendaId: 't-2', clienteId: 'c-4' },
     ],
     tiendas: [
-      { id: 't-1', nombre: 'Bodega Doña Rosa', rubro: 'Bodega', ruc: '10456789123', direccion: 'Jr. Los Olivos 245, Lima', telefono: '987654321', estado: 'ACTIVA', adminUsuario: '41526374' },
-      { id: 't-2', nombre: 'Peluquería Estilo', rubro: 'Peluquería', direccion: 'Av. Grau 1180, Trujillo', telefono: '956123478', estado: 'ACTIVA', adminUsuario: '42635187' },
-      { id: 't-3', nombre: 'Frutería El Huerto', rubro: 'Frutería', direccion: 'Mercado Central, puesto 38', estado: 'INACTIVA', adminUsuario: '43718296' },
+      { id: 't-1', nombre: 'Bodega Doña Rosa', rubro: 'Bodega', ruc: '10456789123', correo: 'rosa.huaman@correo.com', ciudad: 'Lima', distrito: 'Los Olivos', direccion: 'Jr. Los Olivos 245', telefono: '987654321', estado: 'ACTIVA', adminUsuario: '41526374' },
+      { id: 't-2', nombre: 'Peluquería Estilo', rubro: 'Peluquería', correo: 'carla.mendoza@correo.com', ciudad: 'Trujillo', distrito: 'Trujillo', direccion: 'Av. Grau 1180', telefono: '956123478', estado: 'ACTIVA', adminUsuario: '42635187' },
+      { id: 't-3', nombre: 'Frutería El Huerto', rubro: 'Frutería', ciudad: 'Lima', distrito: 'Cercado de Lima', direccion: 'Mercado Central, puesto 38', estado: 'INACTIVA', adminUsuario: '43718296' },
     ],
     items: [
       { tiendaId: 't-1', id: 'i-1', tipo: 'PRODUCTO', nombre: 'Arroz extra', marca: 'Costeño', unidadMedida: 'Bolsa 5 kg', proveedor: 'Distribuidora Norte', precioContado: '22.50', precioCredito: '24.00', stock: 18, modalidades: ['AL_CORTE', 'EN_MESES'], estado: 'ACTIVO' },
@@ -96,22 +96,22 @@ export function createSeed(): MockDb {
     ],
     clientes: [
       {
-        tiendaId: 't-1', id: 'c-1', nombre: 'Juan Pérez', documento: '45678912', telefono: '912345678', direccion: 'Jr. Los Olivos 210',
+        tiendaId: 't-1', id: 'c-1', nombre: 'Juan Pérez', nombres: 'Juan', apellidos: 'Pérez', fechaNacimiento: '1988-03-14', documento: '45678912', telefono: '912345678', direccion: 'Jr. Los Olivos 210',
         condiciones: { moneda: 'PEN', tipoTasa: 'EFECTIVA', periodoTasa: 'ANUAL', tasa: '24.0000000', tasaMoratoria: '5.0000000', limiteCredito: '500.00', maxMeses: 6, diaCorte: 25, diaPago: 5 },
         cargos: { mora: '2.15', diasMora: 12 },
       },
       {
-        tiendaId: 't-1', id: 'c-2', nombre: 'María Quispe', documento: '70123456', telefono: '934567812', direccion: 'Av. Túpac Amaru 1320',
+        tiendaId: 't-1', id: 'c-2', nombre: 'María Quispe', nombres: 'María', apellidos: 'Quispe', fechaNacimiento: '1992-11-02', documento: '70123456', telefono: '934567812', direccion: 'Av. Túpac Amaru 1320',
         condiciones: { moneda: 'PEN', tipoTasa: 'NOMINAL', periodoTasa: 'ANUAL', capitalizacion: 'MENSUAL', tasa: '18.0000000', tasaMoratoria: '4.5000000', limiteCredito: '800.00', maxMeses: 12, diaCorte: 20, diaPago: 1 },
         cargos: { mora: '0.00', diasMora: 0 },
       },
       {
-        tiendaId: 't-1', id: 'c-3', nombre: 'Luis Ramos', documento: '41234567', telefono: '998877665',
+        tiendaId: 't-1', id: 'c-3', nombre: 'Luis Ramos', nombres: 'Luis', apellidos: 'Ramos', fechaNacimiento: '1979-07-21', documento: '41234567', telefono: '998877665',
         condiciones: { moneda: 'PEN', tipoTasa: 'EFECTIVA', periodoTasa: 'MENSUAL', tasa: '1.5000000', tasaMoratoria: '0.4000000', limiteCredito: '300.00', maxMeses: 3, diaCorte: 28, diaPago: 10 },
         cargos: sinCargos,
       },
       {
-        tiendaId: 't-2', id: 'c-4', nombre: 'Ana Torres', documento: '46789123', telefono: '945612378',
+        tiendaId: 't-2', id: 'c-4', nombre: 'Ana Torres', nombres: 'Ana', apellidos: 'Torres', fechaNacimiento: '1995-05-30', documento: '46789123', telefono: '945612378',
         condiciones: { moneda: 'PEN', tipoTasa: 'EFECTIVA', periodoTasa: 'ANUAL', tasa: '20.0000000', tasaMoratoria: '3.0000000', limiteCredito: '400.00', maxMeses: 4, diaCorte: 15, diaPago: 25 },
         cargos: sinCargos,
       },

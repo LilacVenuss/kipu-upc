@@ -1,4 +1,4 @@
-import { CalendarRange, FileText, Home, Package, ReceiptText, ShoppingBag, User, Users } from 'lucide-react'
+import { CalendarRange, FileText, Home, Package, ShoppingBag, User, Users } from 'lucide-react'
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import LoginPage from '@/features/auth/LoginPage'
 import IntroPage from '@/features/auth/intro/IntroPage'
@@ -43,9 +43,6 @@ function NegocioShell() {
         { to: '/negocio/compra/cliente', label: 'Compras', icon: ShoppingBag },
         { to: '/negocio/clientes', label: 'Clientes', icon: Users },
         { to: '/negocio/catalogo', label: 'Productos', icon: Package },
-      ]}
-      more={[
-        { label: 'Cuentas por cobrar', icon: ReceiptText, onSelect: (navigate) => navigate('/negocio/cobros') },
       ]}
     />
   )

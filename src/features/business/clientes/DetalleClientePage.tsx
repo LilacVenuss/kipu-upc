@@ -10,6 +10,7 @@ import { Rate } from '@/shared/components/Money'
 import { QueryView } from '@/shared/components/States'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { ScreenLayout } from '@/shared/layouts/ScreenLayout'
+import { formatDate } from '@/shared/lib/format'
 import { Button, IconButton } from '@/shared/ui/Button'
 import { Card, SectionTitle } from '@/shared/ui/Card'
 import { Skeleton, SkeletonList } from '@/shared/ui/Skeleton'
@@ -56,6 +57,7 @@ export default function DetalleClientePage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-lg font-bold">{c.nombre}</p>
                     <p className="num text-sm text-muted">{c.documento}</p>
+                    {c.fechaNacimiento && <p className="text-sm text-muted">Nació el {formatDate(c.fechaNacimiento)}</p>}
                   </div>
                   <StatusChip estado={c.estado} />
                 </div>

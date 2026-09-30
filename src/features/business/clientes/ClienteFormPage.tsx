@@ -6,7 +6,7 @@ import type { Cliente, ClienteInput } from '@/models'
 import { useCliente, useGuardarCliente } from '@/services/queries'
 import { QueryView } from '@/shared/components/States'
 import { ScreenLayout } from '@/shared/layouts/ScreenLayout'
-import { applyApiError, entero, montoPositivo, padMoney, padRate, requerido, tasaPositiva } from '@/shared/lib/forms'
+import { applyApiError, EDAD_MINIMA, entero, fechaNacimiento, haceAnios, montoPositivo, padMoney, padRate, requerido, tasaPositiva } from '@/shared/lib/forms'
 import { monedaSimbolo } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/Button'
 import { SectionTitle } from '@/shared/ui/Card'
@@ -20,7 +20,9 @@ const DIAS = Array.from({ length: 28 }, (_, i) => i + 1)
 function schemaFor(creando: boolean) {
   return z
     .object({
-      nombre: requerido(),
+      nombres: requerido('Ingresa los nombres'),
+      apellidos: requerido('Ingresa los apellidos'),
+      fechaNacimiento: fechaNacimiento(),
       documento: requerido().regex(/^\d{8,12}$/, 'Documento de 8 a 12 dígitos'),
       telefono: opcional.refine((v) => v === '' || /^\d{6,12}$/.test(v), 'Teléfono no válido'),
       direccion: opcional,
@@ -44,7 +46,9 @@ type Values = z.infer<ReturnType<typeof schemaFor>>
 function toValues(c?: Cliente): Values {
   const k = c?.condiciones
   return {
-    nombre: c?.nombre ?? '',
+    nombres: c?.nombres ?? '',
+    apellidos: c?.apellidos ?? '',
+    fechaNacimiento: c?.fechaNacimiento ?? '',
     documento: c?.documento ?? '',
     telefono: c?.telefono ?? '',
     direccion: c?.direccion ?? '',
@@ -64,7 +68,9 @@ function toValues(c?: Cliente): Values {
 
 function toInput(v: Values): ClienteInput {
   return {
-    nombre: v.nombre,
+    nombres: v.nombres,
+    apellidos: v.apellidos,
+    fechaNacimiento: v.fechaNacimiento,
     documento: v.documento,
     telefono: v.telefono || undefined,
     direccion: v.direccion || undefined,
@@ -120,8 +126,14 @@ function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnT
   return (
     <form id={FORM_ID} onSubmit={submit} noValidate className="space-y-5">
       <SectionTitle>Datos generales</SectionTitle>
-      <Field label="Nombre" error={errors.nombre?.message}>
-        {(a) => <TextInput {...a} autoComplete="name" {...reg('nombre')} />}
+      <Field label="Nombres" error={errors.nombres?.message}>
+        {(a) => <TextInput {...a} autoComplete="given-name" {...reg('nombres')} />}
+      </Field>
+      <Field label="Apellidos" error={errors.apellidos?.message}>
+        {(a) => <TextInput {...a} autoComplete="family-name" {...reg('apellidos')} />}
+      </Field>
+      <Field label="Fecha de nacimiento" info={`Debe ser mayor de ${EDAD_MINIMA} años.`} error={errors.fechaNacimiento?.message}>
+        {(a) => <TextInput {...a} type="date" min="1900-01-01" max={haceAnios(EDAD_MINIMA)} {...reg('fechaNacimiento')} />}
       </Field>
       <Field label="Documento" error={errors.documento?.message}>
         {(a) => <TextInput {...a} inputMode="numeric" maxLength={12} className="num" disabled={!!cliente} {...reg('documento')} />}
