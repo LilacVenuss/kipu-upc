@@ -1,29 +1,44 @@
-import { ArrowLeft } from 'lucide-react'
-import { useEffect } from 'react'
-import { useNavigate } from 'react-router'
-import { KipuLogo } from '@/shared/components/KipuLogo'
-import { IconButton } from '@/shared/ui/Button'
+import { ChevronRight, Store, UserRound, type LucideIcon } from 'lucide-react'
+import { Link } from 'react-router'
+import { AuthHeading, AuthLayout } from './AuthLayout'
 
-/** Registro: provisional hasta tener el diseño definitivo. */
+const OPCIONES: { to: string; icon: LucideIcon; relleno?: boolean; titulo: string; texto: string }[] = [
+  { to: '/registro/cliente', icon: UserRound, relleno: true, titulo: 'Registrarme como cliente', texto: 'Accede a todos nuestros servicios financieros.' },
+  { to: '/registro/negocio', icon: Store, titulo: 'Solicitar registro de negocio', texto: 'Registra tu negocio y sé parte de Kipu.' },
+]
+
+/** Crear cuenta: elige entre registrarse como cliente o solicitar el registro de un negocio. */
 export default function RegistroPage() {
-  const navigate = useNavigate()
-
-  useEffect(() => {
-    document.title = 'Registro · Kipu'
-  }, [])
-
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-[#DBF3E7] px-5 text-center">
-      <IconButton
-        icon={ArrowLeft}
-        label="Volver"
-        tone="soft"
-        onClick={() => navigate(-1)}
-        className="absolute top-[max(16px,env(safe-area-inset-top))] left-4 bg-white/80"
-      />
-      <KipuLogo className="h-16" />
-      <h1 className="mt-6 text-[26px] font-extrabold tracking-tight">Registro</h1>
-      <p className="mt-2 text-muted">Esta pantalla estará disponible pronto.</p>
-    </div>
+    <AuthLayout title="Crear cuenta" art={{ src: '/registro-opciones.webp', width: 425, height: 396 }} back="/" backLabel="Volver a la bienvenida">
+      <AuthHeading title="Crear cuenta" subtitle="Elige cómo deseas continuar" />
+
+      <ul className="mt-6 space-y-3">
+        {OPCIONES.map(({ to, icon: Icon, relleno, titulo, texto }) => (
+          <li key={to}>
+            <Link
+              to={to}
+              className="pressable flex items-center gap-4 rounded-3xl bg-surface p-4 ring-1 ring-line ring-inset transition-colors hover:bg-kipu-mint-50/60"
+            >
+              <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-kipu-mint-50 text-kipu-dark">
+                <Icon className="size-8" strokeWidth={2} fill={relleno ? 'currentColor' : 'none'} aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[17px] leading-snug font-bold text-text">{titulo}</span>
+                <span className="mt-1 block text-sm leading-snug text-muted">{texto}</span>
+              </span>
+              <ChevronRight className="size-6 shrink-0 text-kipu-dark" strokeWidth={2} aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <p className="mt-6 text-center text-[15px] text-muted">
+        ¿Ya tienes cuenta?{' '}
+        <Link to="/login" className="font-semibold text-primary-strong">
+          Inicia sesión
+        </Link>
+      </p>
+    </AuthLayout>
   )
 }

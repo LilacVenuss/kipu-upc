@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-09-30 (commit `4ffe841`).
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-09-30 (commit `1260384` + cambios sin commit).
 
 ## Contexto
 
@@ -39,6 +39,7 @@
 | `8de8d2e` | Stock manual o con flechas ±1 (`StepperInput`), chips Sin stock (rojo) y Poco stock (naranja, <10), sin imagen al editar, eliminar producto/servicio con confirmación |
 | `718902d` | Bienvenida: card de mensajes separada del botón (sin flecha), avanza con cada toque; imágenes rotan solas cada 5 s |
 | `4ffe841` | Bienvenida: botones "Iniciar sesión" y "Registrarme" (ya no se toca cualquier parte). Login rediseñado según mockup del usuario: robot de fondo (`public/login-robot.webp`, recortado del mockup), card blanca, "DNI" (placeholder "Ingresa tu DNI"), botón "Ingresar" sin flecha, el campo DNI solo acepta números (8–12, descarta letras al escribir), "¿Olvidaste tu contraseña?" y captcha "No soy un robot" solo visuales, "¿No tienes cuenta? Regístrate". Ruta `/registro` provisional (pantalla "disponible pronto") |
+| _(sin commit)_ | Registro: `/registro` elige "Registrarme como cliente" o "Solicitar registro de negocio"; `/registro/cliente` (DNI, nombres, apellidos, fecha de nacimiento (mayor de 18), correo, celular, contraseña + confirmar, captcha; botón "Crear cuenta" solo valida, aún no crea la cuenta); `/registro/negocio` (nombres y apellidos del responsable, DNI, correo, celular, negocio, RUC opcional, rubro, ciudad, distrito, dirección, contraseña, captcha; sin campo usuario; "Enviar solicitud" abre aviso "Solicitud enviada correctamente" → "Entendido" lleva a bienvenida; aún no guarda la solicitud). Ilustraciones recortadas del mockup (`public/registro-*.webp`, flecha borrada). Piezas comunes en `src/features/auth/AuthLayout.tsx` (layout, IconInput, DigitsInput, PasswordInput, IconSelect, Captcha); login migrado a ellas. Ciudades del Perú y 43 distritos de Lima en `src/shared/lib/ubicaciones.ts`: si la ciudad es Lima el distrito se elige de la lista, si no se escribe. `NoticeDialog` nuevo en `ConfirmDialog.tsx`. Fix: flecha del `SelectInput` usa `bg-position-[...]` (tailwind-merge la borraba al cambiar el fondo) |
 
 ## Decisiones tomadas
 
@@ -57,12 +58,13 @@
 - Bienvenida: textos redactados por Claude para los mensajes 2–4 (el 1 es del usuario). Imágenes del usuario convertidas a WebP (~100 KB).
 - Commits sin coautor; mensajes en español, estilo `feat:`/`chore:`.
 - Login solo con DNI: todas las cuentas usan DNI como usuario (mock `DB_VERSION = 2`, reinicia datos guardados). El admin del negocio se registra con DNI de 8 dígitos en el formulario de tienda. Login acepta 8–12 porque el documento del cliente admite 8–12.
-- Registro de usuarios: el usuario lo pidió (antes figuraba "auto-registro" como fuera de alcance). Diseño de la pantalla pendiente: lo enviará el usuario.
+- Registro de usuarios: el usuario lo pidió (antes figuraba "auto-registro" como fuera de alcance). Todos los campos del registro son obligatorios, captcha incluido. Botones sin flecha. DNI 8 dígitos, celular 9 dígitos que empieza con 9 (solo números), correo con formato válido, RUC opcional de 11 dígitos, contraseña mínimo 6. Nombres y apellidos en campos separados. Fecha de nacimiento solo para cliente, edad mínima 18 (supuesto: compra a crédito). El dueño del negocio ingresará con su DNI.
 - Login: fondo `#DBF3E7` (color del mockup). Captcha es requisito de la profesora; hoy no bloquea el ingreso.
 
 ## Pendiente / por decidir
 
-- Pantalla de registro: esperando diseño del usuario (hoy `/registro` es provisional, `src/features/auth/RegistroPage.tsx`).
+- Registro de cliente: conectar "Crear cuenta" al servicio (¿a qué tienda queda asociado el cliente?).
+- Solicitud de negocio: guardar la solicitud y que el Admin Sistema la apruebe; el envío del correo de aprobación no existe aún.
 - Hacer funcionales: captcha "No soy un robot" y "¿Olvidaste tu contraseña?".
 - Confirmar con el profesor: acceso del cliente, regla de modalidades mixtas, moneda de la tienda (catálogo muestra PEN fijo).
 - Decisiones de backend (ver plan): endpoints, auth definitiva, cálculo financiero real, subida de imágenes, persistencia.

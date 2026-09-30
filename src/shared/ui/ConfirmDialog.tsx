@@ -66,3 +66,53 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, icon, confirmLa
     </dialog>
   )
 }
+
+interface NoticeDialogProps {
+  open: boolean
+  /** Se llama al tocar el botón, con Esc o al tocar fuera */
+  onClose: () => void
+  title: string
+  message: string
+  icon?: ReactNode
+  actionLabel?: string
+}
+
+/** Aviso con una sola acción (p. ej. confirmación de envío). */
+export function NoticeDialog({ open, onClose, title, message, icon, actionLabel = 'Entendido' }: NoticeDialogProps) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const messageId = useId()
+
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (open && !d.open) d.showModal()
+    if (!open && d.open) d.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      className="dialog"
+      aria-labelledby={titleId}
+      aria-describedby={messageId}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className="rounded-[28px] bg-surface p-6 text-center shadow-sheet">
+        {icon && <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-kipu-mint-50 text-primary-strong">{icon}</div>}
+        <h2 id={titleId} className="text-xl leading-snug font-bold text-kipu-dark">
+          {title}
+        </h2>
+        <p id={messageId} className="mt-2 text-[15px] leading-relaxed text-muted">
+          {message}
+        </p>
+        <Button className="mt-6" onClick={onClose} autoFocus>
+          {actionLabel}
+        </Button>
+      </div>
+    </dialog>
+  )
+}

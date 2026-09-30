@@ -73,7 +73,7 @@ export function SelectInput({
   ...rest
 }: SelectHTMLAttributes<HTMLSelectElement> & { ref?: Ref<HTMLSelectElement> }) {
   return (
-    <select className={cn(control, 'appearance-none bg-[url(/chevron.svg)] bg-[length:20px] bg-[right_16px_center] bg-no-repeat pr-11', className)} {...rest}>
+    <select className={cn(control, 'appearance-none bg-[url(/chevron.svg)] bg-[length:20px] bg-position-[right_16px_center] bg-no-repeat pr-11', className)} {...rest}>
       {children}
     </select>
   )
