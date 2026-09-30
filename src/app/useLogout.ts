@@ -12,6 +12,6 @@ export function useLogout() {
     useSessionStore.getState().clear()
     useCompraDraft.getState().reset()
     qc.clear()
-    navigate('/login', { replace: true })
+    navigate('/', { replace: true })
   }
 }

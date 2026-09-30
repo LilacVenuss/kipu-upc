@@ -92,6 +92,26 @@
   animation-delay: calc(min(var(--i, 0), 8) * 40ms);
 }
 
+/* Bienvenida: flotación suave, Ken Burns y progreso del carrusel */
+@keyframes intro-float {
+  to {
+    transform: translateY(-8px);
+  }
+}
+.intro-float {
+  animation: intro-float 2.8s ease-in-out infinite alternate;
+}
+@keyframes intro-zoom {
+  from {
+    transform: scale(1.07);
+  }
+}
+@keyframes intro-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 /* Bottom sheet sobre <dialog> nativo */
 .sheet {
   margin: auto auto 0;
@@ -143,6 +163,14 @@
   .sheet,
   .sheet:not([open]) {
     transform: none;
+  }
+  /* Bienvenida: sin flotación ni zoom; la barra de progreso (temporizador) se mantiene */
+  .intro-float,
+  .intro-zoom {
+    animation: none !important;
+  }
+  .intro-progress {
+    animation-name: intro-progress !important;
   }
   @keyframes fade {
     from {

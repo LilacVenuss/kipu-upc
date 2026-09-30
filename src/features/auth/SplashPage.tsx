@@ -16,8 +16,8 @@ export default function SplashPage() {
   return (
     <button
       type="button"
-      onClick={() => navigate('/login')}
-      aria-label="Kipu. Toca para ingresar"
+      onClick={() => navigate('/bienvenida')}
+      aria-label="Kipu. Toca para continuar"
       className="relative flex min-h-dvh w-full cursor-pointer flex-col items-center justify-center overflow-hidden bg-bg px-8"
     >
       {/* Halo suave detrás del logo */}

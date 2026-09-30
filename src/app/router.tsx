@@ -1,6 +1,7 @@
 import { CalendarRange, FileText, Home, Package, ReceiptText, ShoppingBag, User, Users, LogOut } from 'lucide-react'
 import { createBrowserRouter, Outlet } from 'react-router'
 import LoginPage from '@/features/auth/LoginPage'
+import IntroPage from '@/features/auth/intro/IntroPage'
 import SplashPage from '@/features/auth/SplashPage'
 import CatalogItemFormPage from '@/features/business/catalogo/CatalogItemFormPage'
 import CatalogoPage from '@/features/business/catalogo/CatalogoPage'
@@ -65,6 +66,7 @@ function ClienteShell() {
 
 export const router = createBrowserRouter([
   { path: '/', element: <SplashPage /> },
+  { path: '/bienvenida', element: <IntroPage /> },
   { path: '/login', element: <LoginPage /> },
   {
     element: <RequireAuth />,
