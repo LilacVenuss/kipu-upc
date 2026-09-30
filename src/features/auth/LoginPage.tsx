@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowRight, Eye, EyeOff, IdCard, Lock } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, EyeOff, IdCard, Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Navigate, useLocation, useNavigate } from 'react-router'
@@ -8,7 +8,7 @@ import { homeFor, useSessionStore } from '@/app/stores/session'
 import { api } from '@/services'
 import { KipuLogo } from '@/shared/components/KipuLogo'
 import { requerido } from '@/shared/lib/forms'
-import { Button } from '@/shared/ui/Button'
+import { Button, IconButton } from '@/shared/ui/Button'
 import { Field, TextInput } from '@/shared/ui/inputs'
 
 const schema = z.object({ usuario: requerido('Ingresa tu usuario'), password: requerido('Ingresa tu contraseña') })
@@ -53,9 +53,18 @@ export default function LoginPage() {
   const icon = 'pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-kipu-dark/70'
 
   return (
-    <div className="flex min-h-dvh flex-col bg-gradient-to-b from-kipu-mint-50 to-bg px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
+    <div className="relative flex min-h-dvh flex-col bg-gradient-to-b from-kipu-mint-50 to-bg px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
+      {/* Volver a la bienvenida */}
+      <IconButton
+        icon={ArrowLeft}
+        label="Volver a la bienvenida"
+        tone="soft"
+        onClick={() => navigate('/')}
+        className="absolute top-[max(16px,env(safe-area-inset-top))] left-4"
+      />
+
       <main className="flex flex-1 flex-col">
-        <KipuLogo className="h-16 self-center transition-[opacity,transform] duration-500 ease-[var(--ease-out-strong)] starting:translate-y-2 starting:opacity-0" />
+        <KipuLogo className="h-[84px] self-center transition-[opacity,transform] duration-500 ease-[var(--ease-out-strong)] starting:translate-y-2 starting:opacity-0" />
         <h1 className="mt-7 text-center text-[26px] leading-tight font-bold tracking-tight">Iniciar sesión</h1>
 
         <form onSubmit={onSubmit} noValidate className="mt-7 space-y-5 rounded-card bg-surface p-5 shadow-card">

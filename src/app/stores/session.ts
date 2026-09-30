@@ -4,7 +4,7 @@ import type { Rol, Sesion } from '@/models'
 
 interface SessionState {
   sesion: Sesion | null
-  /** true tras cerrar sesión: las rutas protegidas redirigen al inicio de la app, no al login */
+  /** true tras cerrar sesión: se va al login sin recordar la ruta anterior */
   salida: boolean
   setSesion: (sesion: Sesion) => void
   clear: () => void

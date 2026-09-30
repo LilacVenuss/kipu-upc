@@ -95,9 +95,9 @@ export default function IntroPage() {
       })}
 
       {/* Logo */}
-      <span className="absolute inset-x-0 top-[max(20px,env(safe-area-inset-top))] flex justify-center">
+      <span className="absolute inset-x-0 top-[max(48px,env(safe-area-inset-top))] flex justify-center">
         {/* Contorno blanco: cuatro sombras sin desenfoque alrededor del logo */}
-        <KipuLogo className="h-14 [filter:drop-shadow(2px_0_0_#fff)_drop-shadow(-2px_0_0_#fff)_drop-shadow(0_2px_0_#fff)_drop-shadow(0_-2px_0_#fff)]" />
+        <KipuLogo className="h-[84px] [filter:drop-shadow(2px_0_0_#fff)_drop-shadow(-2px_0_0_#fff)_drop-shadow(0_2px_0_#fff)_drop-shadow(0_-2px_0_#fff)]" />
       </span>
 
       {/* Card flotante */}
