@@ -1,17 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CalendarClock, CalendarRange, Check } from 'lucide-react'
+import { CalendarClock, CalendarRange, Check, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { z } from 'zod'
 import type { ItemCatalogo, ItemCatalogoInput, ModalidadCredito, TipoItem } from '@/models'
-import { useGuardarItem, useItem } from '@/services/queries'
+import { useEliminarItem, useGuardarItem, useItem } from '@/services/queries'
 import { QueryView } from '@/shared/components/States'
 import { ScreenLayout } from '@/shared/layouts/ScreenLayout'
 import { cn } from '@/shared/lib/cn'
 import { applyApiError, entero, montoPositivo, padMoney, requerido } from '@/shared/lib/forms'
 import { Button } from '@/shared/ui/Button'
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { SectionTitle } from '@/shared/ui/Card'
-import { Field, ImagePicker, MoneyInput, SegmentedControl, Switch, TextInput } from '@/shared/ui/inputs'
+import { Field, ImagePicker, MoneyInput, SegmentedControl, StepperInput, Switch, TextInput } from '@/shared/ui/inputs'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { toast } from '@/shared/ui/Toast'
 
@@ -119,7 +121,8 @@ function ItemForm({ item, tipoInicial, guardar }: { item?: ItemCatalogo; tipoIni
         />
       )}
 
-      <Controller control={form.control} name="imagenUrl" render={({ field }) => <ImagePicker value={field.value} onChange={field.onChange} />} />
+      {/* La imagen se elige al registrar; al editar no se muestra */}
+      {!item && <Controller control={form.control} name="imagenUrl" render={({ field }) => <ImagePicker value={field.value} onChange={field.onChange} />} />}
 
       <Field label="Nombre" error={errors.nombre?.message}>
         {(a) => <TextInput {...a} {...reg('nombre')} />}
@@ -157,7 +160,13 @@ function ItemForm({ item, tipoInicial, guardar }: { item?: ItemCatalogo; tipoIni
       </div>
       {esProducto && (
         <Field label="Stock actual" error={errors.stock?.message}>
-          {(a) => <TextInput {...a} inputMode="numeric" className="num" {...reg('stock')} />}
+          {(a) => (
+            <Controller
+              control={form.control}
+              name="stock"
+              render={({ field }) => <StepperInput {...a} label="stock" value={field.value} onChange={field.onChange} onBlur={field.onBlur} />}
+            />
+          )}
         </Field>
       )}
 
@@ -211,6 +220,9 @@ export default function CatalogItemFormPage() {
   const tipoInicial: TipoItem = params.get('tipo') === 'SERVICIO' ? 'SERVICIO' : 'PRODUCTO'
   const query = useItem(itemId)
   const guardar = useGuardarItem(itemId)
+  const eliminar = useEliminarItem()
+  const navigate = useNavigate()
+  const [confirmar, setConfirmar] = useState(false)
   const editando = !!itemId
 
   return (
@@ -225,7 +237,34 @@ export default function CatalogItemFormPage() {
     >
       {editando ? (
         <QueryView query={query} loading={<Skeleton className="h-96 rounded-card" />}>
-          {(item) => <ItemForm item={item} tipoInicial={item.tipo} guardar={guardar} />}
+          {(item) => (
+            <>
+              <ItemForm item={item} tipoInicial={item.tipo} guardar={guardar} />
+              <div className="mt-6">
+                <Button variant="danger" icon={Trash2} onClick={() => setConfirmar(true)}>
+                  {item.tipo === 'PRODUCTO' ? 'Eliminar producto' : 'Eliminar servicio'}
+                </Button>
+              </div>
+              <ConfirmDialog
+                open={confirmar}
+                onClose={() => setConfirmar(false)}
+                title={`¿Seguro que quieres eliminar ${item.nombre}?`}
+                icon={<Trash2 className="size-6 text-danger" strokeWidth={2} aria-hidden />}
+                loading={eliminar.isPending}
+                tone="danger"
+                onConfirm={async () => {
+                  try {
+                    await eliminar.mutateAsync(item.id)
+                    setConfirmar(false)
+                    toast.success(item.tipo === 'PRODUCTO' ? 'Producto eliminado' : 'Servicio eliminado')
+                    navigate(`/negocio/catalogo?tipo=${item.tipo}`, { replace: true })
+                  } catch (e) {
+                    applyApiError(e)
+                  }
+                }}
+              />
+            </>
+          )}
         </QueryView>
       ) : (
         <ItemForm tipoInicial={tipoInicial} guardar={guardar} />

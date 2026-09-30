@@ -379,6 +379,14 @@ export const mockApi: Api = {
       const { tiendaId: _t, ...rest } = item
       return clone(rest as ItemCatalogo)
     },
+    async remove(id) {
+      const tiendaId = tiendaActual()
+      await delay(350)
+      const idx = db.items.findIndex((i) => i.id === id && i.tiendaId === tiendaId)
+      if (idx < 0) notFound()
+      db.items.splice(idx, 1)
+      save()
+    },
   },
 
   clientes: {

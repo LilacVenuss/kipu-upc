@@ -52,6 +52,8 @@ export interface CatalogoService {
   create(item: ItemCatalogoInput): Promise<ItemCatalogo>
   update(id: string, item: ItemCatalogoInput): Promise<ItemCatalogo>
   setEstado(id: string, estado: EstadoItem): Promise<ItemCatalogo>
+  /** Las compras ya registradas conservan el nombre y precio del ítem. */
+  remove(id: string): Promise<void>
 }
 
 export interface ClientesService {

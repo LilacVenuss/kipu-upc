@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 
-export type ChipTone = 'success' | 'mint' | 'danger' | 'warning' | 'neutral'
+export type ChipTone = 'success' | 'mint' | 'danger' | 'warning' | 'neutral' | 'red' | 'orange'
 
 const tones: Record<ChipTone, string> = {
   success: 'bg-kipu-mint-50 text-kipu-dark ring-kipu-mint',
@@ -10,6 +10,8 @@ const tones: Record<ChipTone, string> = {
   danger: 'bg-danger-soft text-danger ring-danger/15',
   warning: 'bg-warning-soft text-warning ring-warning/15',
   neutral: 'bg-neutral-soft text-neutral ring-line',
+  red: 'bg-stock-out-soft text-stock-out ring-stock-out/20',
+  orange: 'bg-stock-low-soft text-stock-low ring-stock-low/20',
 }
 
 export function Chip({ tone = 'neutral', icon: Icon, children, className }: { tone?: ChipTone; icon?: LucideIcon; children: ReactNode; className?: string }) {

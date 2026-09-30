@@ -26,6 +26,10 @@
   --color-link: #064e3b;
   --color-danger: #c2410c;
   --color-danger-soft: #fff1e8;
+  --color-stock-out: #c81e1e;
+  --color-stock-out-soft: #fef2f2;
+  --color-stock-low: #c2410c;
+  --color-stock-low-soft: #fff1e8;
   --color-warning: #b45309;
   --color-warning-soft: #fef6e4;
   --color-neutral: #56615b;

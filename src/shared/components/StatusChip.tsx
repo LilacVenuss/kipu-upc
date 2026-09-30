@@ -1,8 +1,8 @@
-import { Ban, CircleAlert, CircleCheck, Clock, PackageX, type LucideIcon } from 'lucide-react'
+import { Ban, CircleAlert, CircleCheck, Clock, PackageX, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { EstadoCliente, EstadoCompra, EstadoCuota, EstadoItem, EstadoTienda } from '@/models'
 import { Chip, type ChipTone } from '@/shared/ui/Chip'
 
-type Estado = EstadoTienda | EstadoItem | EstadoCliente | EstadoCompra | EstadoCuota | 'SIN_STOCK'
+type Estado = EstadoTienda | EstadoItem | EstadoCliente | EstadoCompra | EstadoCuota | 'SIN_STOCK' | 'POCO_STOCK'
 
 /** Único mapeo de estado de dominio → tono, icono y texto. Nunca solo color. */
 const map: Record<Estado, { tone: ChipTone; label: string; icon?: LucideIcon }> = {
@@ -10,7 +10,8 @@ const map: Record<Estado, { tone: ChipTone; label: string; icon?: LucideIcon }> 
   INACTIVA: { tone: 'neutral', label: 'Inactiva', icon: Ban },
   ACTIVO: { tone: 'success', label: 'Activo', icon: CircleCheck },
   INACTIVO: { tone: 'neutral', label: 'Inactivo', icon: Ban },
-  SIN_STOCK: { tone: 'warning', label: 'Sin stock', icon: PackageX },
+  SIN_STOCK: { tone: 'red', label: 'Sin stock', icon: PackageX },
+  POCO_STOCK: { tone: 'orange', label: 'Poco stock', icon: TriangleAlert },
   AL_DIA: { tone: 'success', label: 'Al día', icon: CircleCheck },
   CON_DEUDA: { tone: 'mint', label: 'Con deuda' },
   EN_MORA: { tone: 'danger', label: 'En mora', icon: CircleAlert },

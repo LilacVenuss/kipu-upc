@@ -1,4 +1,4 @@
-import { Camera, Lock, Minus, Plus, Search, X } from 'lucide-react'
+import { Camera, ChevronDown, ChevronUp, Lock, Minus, Plus, Search, X } from 'lucide-react'
 import { useId, useRef, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes } from 'react'
 import { InfoTip } from '@/shared/components/InfoTip'
 import { cn } from '@/shared/lib/cn'
@@ -116,6 +116,41 @@ export function SearchField({ value, onChange, placeholder = 'Buscar', label = '
           <X className="size-4" aria-hidden />
         </button>
       )}
+    </div>
+  )
+}
+
+/** Entero ≥ 0 editable a mano, con flechas para subir o bajar de a una unidad. */
+export function StepperInput({
+  value,
+  onChange,
+  onBlur,
+  min = 0,
+  label,
+  ...a
+}: { value: string; onChange: (v: string) => void; onBlur?: () => void; min?: number; label: string; id?: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string }) {
+  const n = /^\d+$/.test(value) ? Number(value) : null
+  const btn =
+    'pressable inline-flex size-11 items-center justify-center rounded-xl text-kipu-dark transition-colors hover:bg-kipu-mint-50 disabled:opacity-35'
+  return (
+    <div className="relative">
+      <input
+        {...a}
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
+        onBlur={onBlur}
+        inputMode="numeric"
+        autoComplete="off"
+        className={cn(control, 'num pr-26')}
+      />
+      <div className="absolute inset-y-0 right-1 flex items-center gap-0.5">
+        <button type="button" className={btn} aria-label={`Bajar ${label}`} disabled={n !== null && n <= min} onClick={() => onChange(String(Math.max(min, (n ?? min) - 1)))}>
+          <ChevronDown className="size-5" strokeWidth={2.25} aria-hidden />
+        </button>
+        <button type="button" className={btn} aria-label={`Subir ${label}`} onClick={() => onChange(String((n ?? min - 1) + 1))}>
+          <ChevronUp className="size-5" strokeWidth={2.25} aria-hidden />
+        </button>
+      </div>
     </div>
   )
 }

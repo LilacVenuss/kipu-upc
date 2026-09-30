@@ -11,6 +11,7 @@ import { ScreenLayout } from '@/shared/layouts/ScreenLayout'
 import { ButtonLink, Fab } from '@/shared/ui/Button'
 import { SearchField, SegmentedControl } from '@/shared/ui/inputs'
 import { ItemThumb } from './ItemThumb'
+import { estadoStock } from './stock'
 
 export default function CatalogoPage() {
   const [params, setParams] = useSearchParams()
@@ -68,7 +69,7 @@ export default function CatalogoPage() {
                       {it.estado === 'INACTIVO' ? (
                         <StatusChip estado="INACTIVO" />
                       ) : (
-                        it.tipo === 'PRODUCTO' && it.stock === 0 && <StatusChip estado="SIN_STOCK" />
+                        it.tipo === 'PRODUCTO' && estadoStock(it.stock) && <StatusChip estado={estadoStock(it.stock)!} />
                       )}
                     </>
                   }

@@ -88,6 +88,19 @@ export function useEstadoItem() {
   })
 }
 
+export function useEliminarItem() {
+  const qc = useQueryClient()
+  const scope = useScope()
+  return useMutation({
+    mutationFn: (id: string) => api.catalogo.remove(id),
+    onSuccess: (_, id) => {
+      // El detalle del ítem ya no existe: se descarta sin volver a pedirlo
+      qc.removeQueries({ queryKey: [...keys.catalogo(scope), 'item', id] })
+      qc.invalidateQueries({ queryKey: keys.catalogo(scope) })
+    },
+  })
+}
+
 /* ---------- Clientes ---------- */
 
 export function useClientes(q: string) {
