@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Eye, EyeOff } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, IdCard, Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Navigate, useLocation, useNavigate } from 'react-router'
@@ -31,7 +31,7 @@ export default function LoginPage() {
   const { errors, isSubmitting } = form.formState
 
   useEffect(() => {
-    document.title = 'Ingresar · Kipu'
+    document.title = 'Iniciar sesión · Kipu'
   }, [])
 
   if (sesion) return <Navigate to={homeFor(sesion.rol)} replace />
@@ -48,35 +48,42 @@ export default function LoginPage() {
     }
   })
 
+  // Campo relleno menta con icono a la izquierda (estilo del login)
+  const soft = 'bg-surface-soft pl-12 ring-kipu-mint/60'
+  const icon = 'pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-kipu-dark/70'
+
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden px-5 pt-[max(56px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
-      {/* Cuerdas decorativas */}
-      <svg className="pointer-events-none absolute -top-6 -right-10 h-72 w-56 opacity-70" viewBox="0 0 220 280" fill="none" aria-hidden>
-        <path d="M40 0v200" stroke="#A7F3D0" strokeWidth="3" strokeLinecap="round" />
-        <path d="M110 0v140" stroke="#A7F3D0" strokeWidth="3" strokeLinecap="round" />
-        <path d="M180 0v90" stroke="#A7F3D0" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="40" cy="200" r="9" fill="#ECFDF5" stroke="#A7F3D0" strokeWidth="3" />
-        <circle cx="110" cy="140" r="9" fill="#ECFDF5" stroke="#00B86B" strokeWidth="3" />
-        <circle cx="180" cy="90" r="9" fill="#16E085" />
-      </svg>
+    <div className="flex min-h-dvh flex-col bg-gradient-to-b from-kipu-mint-50 to-bg px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
+      <main className="flex flex-1 flex-col">
+        <KipuLogo className="h-16 self-center transition-[opacity,transform] duration-500 ease-[var(--ease-out-strong)] starting:translate-y-2 starting:opacity-0" />
+        <h1 className="mt-7 text-center text-[26px] leading-tight font-bold tracking-tight">Iniciar sesión</h1>
 
-      <main className="relative flex flex-1 flex-col">
-        <KipuLogo className="h-12 self-start" />
-        <h1 className="mt-10 text-[30px] leading-tight font-bold tracking-tight">Ingresar</h1>
-
-        <form onSubmit={onSubmit} noValidate className="mt-8 space-y-5">
-          <Field label="Usuario" error={errors.usuario?.message}>
-            {(a) => <TextInput {...a} autoComplete="username" autoCapitalize="none" {...form.register('usuario')} />}
+        <form onSubmit={onSubmit} noValidate className="mt-7 space-y-5 rounded-card bg-surface p-5 shadow-card">
+          <Field label="Usuario o documento" error={errors.usuario?.message}>
+            {(a) => (
+              <div className="relative">
+                <IdCard className={icon} strokeWidth={1.75} aria-hidden />
+                <TextInput {...a} placeholder="Ingresa tu usuario" autoComplete="username" autoCapitalize="none" className={soft} {...form.register('usuario')} />
+              </div>
+            )}
           </Field>
           <Field label="Contraseña" error={errors.password?.message}>
             {(a) => (
               <div className="relative">
-                <TextInput {...a} type={show ? 'text' : 'password'} autoComplete="current-password" className="pr-13" {...form.register('password')} />
+                <Lock className={icon} strokeWidth={1.75} aria-hidden />
+                <TextInput
+                  {...a}
+                  type={show ? 'text' : 'password'}
+                  placeholder="Ingresa tu contraseña"
+                  autoComplete="current-password"
+                  className={soft + ' pr-13'}
+                  {...form.register('password')}
+                />
                 <button
                   type="button"
                   onClick={() => setShow((v) => !v)}
                   aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                  className="absolute top-1/2 right-1 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-muted"
+                  className="absolute top-1/2 right-1 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-kipu-dark/70"
                 >
                   {show ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
                 </button>
@@ -90,9 +97,10 @@ export default function LoginPage() {
             </p>
           )}
 
-          <div className="pt-2">
+          <div className="pt-1">
             <Button type="submit" loading={isSubmitting}>
               Ingresar
+              {!isSubmitting && <ArrowRight className="size-5" strokeWidth={2.25} aria-hidden />}
             </Button>
           </div>
         </form>
