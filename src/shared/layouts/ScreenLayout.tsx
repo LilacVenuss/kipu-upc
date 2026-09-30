@@ -17,10 +17,12 @@ interface ScreenLayoutProps {
   footer?: ReactNode
   /** Título grande en pantallas raíz */
   large?: boolean
+  /** Elemento junto al título grande (p. ej. un contador) */
+  titleAside?: ReactNode
   children: ReactNode
 }
 
-export function ScreenLayout({ title, back, actions, header, footer, large, children }: ScreenLayoutProps) {
+export function ScreenLayout({ title, back, actions, header, footer, large, titleAside, children }: ScreenLayoutProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const rol = useSessionStore((s) => s.sesion?.rol)
@@ -46,7 +48,10 @@ export function ScreenLayout({ title, back, actions, header, footer, large, chil
               </Link>
               {actions && <div className="-mr-1.5 ml-auto flex items-center gap-1">{actions}</div>}
             </div>
-            <h1 className="truncate px-1 pb-1 text-[26px] font-bold tracking-tight">{title}</h1>
+            <div className="flex items-center justify-between gap-3 px-1 pb-1">
+              <h1 className="truncate text-[28px] font-extrabold tracking-tight text-kipu-dark">{title}</h1>
+              {titleAside}
+            </div>
           </>
         ) : (
           <div className="flex min-h-14 items-center gap-1">

@@ -286,7 +286,7 @@ export const mockApi: Api = {
       requireSesion('ADMIN_SISTEMA')
       await delay()
       const term = q?.trim().toLowerCase()
-      return clone(db.tiendas.filter((t) => !term || `${t.nombre} ${t.rubro}`.toLowerCase().includes(term)))
+      return clone(db.tiendas.filter((t) => !term || `${t.nombre} ${t.rubro} ${t.direccion ?? ''}`.toLowerCase().includes(term)))
     },
     async get(id) {
       requireSesion('ADMIN_SISTEMA')
