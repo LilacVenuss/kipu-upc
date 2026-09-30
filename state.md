@@ -1,0 +1,75 @@
+# Kipu — estado del proyecto
+
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-09-30 (commit `4ffe841`).
+
+## Contexto
+
+- App móvil web para tiendas de barrio que venden a crédito (reemplaza el "cuaderno de fiado"). Proyecto académico: el alcance es estricto.
+- Roles: **Admin Sistema** (solo tiendas), **Admin Negocio** (catálogo, clientes, compras a crédito, cobranza), **Cliente** (solo consulta).
+- Plan aprobado: `C:\Users\Antuaneth\.claude\plans\abre-la-skill-ui-ux-crystalline-clock.md` (26 pantallas, contratos, tokens, checklist).
+- **Fuera de alcance** (no agregar): e-commerce, ERP, inventario avanzado, pagos digitales (Yape/Plin), WhatsApp, comprobantes, notificaciones comerciales, login social, IA. (Registro y recuperación de contraseña: ahora los pidió el usuario.)
+
+## Stack y cómo correrlo
+
+- Vite 8 + React 19 + TypeScript + Tailwind v4 + React Router 7 + TanStack Query + Zustand + React Hook Form + Zod 4 + lucide-react + decimal.js + tailwind-merge.
+- `npm run dev` (puerto 5173, abrir `http://localhost:5173`, no 127.0.0.1) · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build`.
+- Datos: capa de servicios con contratos (`src/services/contracts`) e implementación **mock** persistida en `localStorage` (`kipu-mock-db`). Para reiniciar datos: `localStorage.removeItem('kipu-mock-db')`.
+- Cuentas de prueba (contraseña `kipu123`, se ingresa con DNI): `10203040` (Admin Sistema), `41526374` (Admin Negocio Rosa, Bodega Doña Rosa), `42635187` (Admin Negocio Carla, Peluquería Estilo), `45678912` (Cliente Juan Pérez). Tienda Frutería El Huerto (admin `43718296`) está dada de baja.
+
+## Estructura clave
+
+- `src/app/` router, guards (`RequireAuth`, `RequireRole`), stores (sesión, borrador de compra), `useLogout`.
+- `src/features/` por rol: `auth` (login, `intro/` bienvenida), `system-admin`, `business` (catálogo, clientes, compra, cobranza), `client`, `shared-views` (estado de cuenta, plan de pagos, compras, deuda).
+- `src/shared/` `ui/` (Button, inputs, Sheet, ConfirmDialog, Toast, Chip), `components/` (Money, Rate, StatusChip, ArrowCircle, finance, KipuLogo), `layouts/` (ScreenLayout, AppBar, RoleShell, SuccessLayout), `lib/` (format, decimal, forms, cn).
+- `public/`: `kipu-header.svg` (logo horizontal, usado en app), `kipu-logo.svg` (logo vertical, sin uso actual), `favicon.svg`, `intro/escena-1..4.webp`.
+
+## Hecho (commits)
+
+| Commit | Cambio |
+|---|---|
+| `9b5df94` | Frontend completo: 26 pantallas, mock, design system, guards por rol |
+| `15b6ce7` | Logo del encabezado a la izquierda, enlaza al inicio del rol |
+| `c100d5f` | Login rediseñado: logo centrado, card, campos con icono, "Cuentas de prueba" |
+| `66cc4cd` | Regla: sin coautor de Claude en commits (`.claude/settings.json` + `CLAUDE.md`) |
+| `70ac202` | Bienvenida con carrusel de 4 imágenes y card translúcida |
+| `23e8a29` | Tiendas (Admin Sistema): título + contador, 3 tarjetas resumen, buscador, bloques con rubro/dirección |
+| `b3fc946` | Encabezado común verde claro (`AppBar`): logo + "Cerrar sesión" con hover y confirmación Sí/No |
+| `23ada06` | App inicia en la bienvenida (se quitó el splash del logo); login con flecha ← a bienvenida; logo 84 px en ambas; logout → login |
+| `f586803` | Flecha en círculo (`ArrowCircle`) en bloques de Clientes, Productos, Cuentas por cobrar y Tiendas |
+| `8de8d2e` | Stock manual o con flechas ±1 (`StepperInput`), chips Sin stock (rojo) y Poco stock (naranja, <10), sin imagen al editar, eliminar producto/servicio con confirmación |
+| `718902d` | Bienvenida: card de mensajes separada del botón (sin flecha), avanza con cada toque; imágenes rotan solas cada 5 s |
+| `4ffe841` | Bienvenida: botones "Iniciar sesión" y "Registrarme" (ya no se toca cualquier parte). Login rediseñado según mockup del usuario: robot de fondo (`public/login-robot.webp`, recortado del mockup), card blanca, "DNI" (placeholder "Ingresa tu DNI"), botón "Ingresar" sin flecha, el campo DNI solo acepta números (8–12, descarta letras al escribir), "¿Olvidaste tu contraseña?" y captcha "No soy un robot" solo visuales, "¿No tienes cuenta? Regístrate". Ruta `/registro` provisional (pantalla "disponible pronto") |
+
+## Decisiones tomadas
+
+- **Diseño**: paleta Kipu (#16E085, #00B86B, #064E3B, #A7F3D0, #ECFDF5, #FAFCF8, #17211C), Plus Jakarta Sans. Botón primario = esmeralda con **texto verde oscuro** (blanco sobre verde no pasa contraste AA).
+- Títulos grandes de pantallas raíz en verde oscuro extrabold (todas, por coherencia).
+- Encabezado `AppBar` en todas las pantallas con sesión (no en bienvenida ni login). "Cerrar sesión" salió del menú "Más".
+- Botones con carga: el texto no se mueve (spinner en el lugar del icono o superpuesto).
+- Montos y tasas como **string** (sin floats); tasas con ≥7 decimales, dinero con 2. El frontend **no calcula** finanzas: el mock usa valores ilustrativos (no es método francés).
+- Acceso del cliente: usuario = documento + contraseña definida al registrarlo (supuesto; confirmar con el profesor).
+- "Más" (Admin Negocio) es un sheet, no una pantalla; ahora solo tiene "Cuentas por cobrar".
+- Modalidad de compra: solo se ofrecen las modalidades que permiten todos los ítems.
+- Tiendas: tarjeta "INACTIVAS / Dadas de baja" (no "Pausa"). Rubro con icono por tipo.
+- Stock: umbral "Poco stock" = 10 en `src/features/business/catalogo/stock.ts`. Colores propios `stock-out`/`stock-low` (no se tocaron mora/vencido).
+- Imagen del producto: se pide al registrar (brief lo exige), no al editar.
+- Eliminar ítem: compras previas conservan nombre y precio (snapshot).
+- Bienvenida: textos redactados por Claude para los mensajes 2–4 (el 1 es del usuario). Imágenes del usuario convertidas a WebP (~100 KB).
+- Commits sin coautor; mensajes en español, estilo `feat:`/`chore:`.
+- Login solo con DNI: todas las cuentas usan DNI como usuario (mock `DB_VERSION = 2`, reinicia datos guardados). El admin del negocio se registra con DNI de 8 dígitos en el formulario de tienda. Login acepta 8–12 porque el documento del cliente admite 8–12.
+- Registro de usuarios: el usuario lo pidió (antes figuraba "auto-registro" como fuera de alcance). Diseño de la pantalla pendiente: lo enviará el usuario.
+- Login: fondo `#DBF3E7` (color del mockup). Captcha es requisito de la profesora; hoy no bloquea el ingreso.
+
+## Pendiente / por decidir
+
+- Pantalla de registro: esperando diseño del usuario (hoy `/registro` es provisional, `src/features/auth/RegistroPage.tsx`).
+- Hacer funcionales: captcha "No soy un robot" y "¿Olvidaste tu contraseña?".
+- Confirmar con el profesor: acceso del cliente, regla de modalidades mixtas, moneda de la tienda (catálogo muestra PEN fijo).
+- Decisiones de backend (ver plan): endpoints, auth definitiva, cálculo financiero real, subida de imágenes, persistencia.
+- Mejora opcional: dividir el bundle por rol (Vite avisa >500 kB).
+
+## Convenciones de trabajo
+
+- Actualizar este archivo con cada cambio (sección "Hecho", decisiones y pendientes).
+- Verificar en Chrome (claude-in-chrome) y correr typecheck + lint + tests antes de reportar.
+- Commit solo cuando el usuario lo pida.
