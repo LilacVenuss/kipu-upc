@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
+import { AppBar } from './AppBar'
 
 /** Confirmación de operación (compra/pago registrado). */
 export function SuccessLayout({ title, children, actions }: { title: string; children: ReactNode; actions: ReactNode }) {
@@ -8,7 +9,8 @@ export function SuccessLayout({ title, children, actions }: { title: string; chi
   }, [title])
 
   return (
-    <div className="flex min-h-dvh flex-col px-4 pt-[max(40px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))]">
+    <div className="flex min-h-dvh flex-col px-4 pt-[env(safe-area-inset-top)] pb-[max(16px,env(safe-area-inset-bottom))]">
+      <AppBar />
       <main className="flex flex-1 flex-col items-center">
         <div className="relative mt-8 mb-6">
           <span className="absolute inset-0 animate-ping rounded-full bg-kipu-mint/60 [animation-iteration-count:1] motion-reduce:hidden" aria-hidden />

@@ -112,6 +112,49 @@
   }
 }
 
+/* Ventana emergente centrada sobre <dialog> nativo (modal: se mantiene centrada) */
+.dialog {
+  margin: auto;
+  width: calc(100% - 48px);
+  max-width: 340px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 200ms var(--ease-out-strong),
+    transform 200ms var(--ease-out-strong),
+    overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
+}
+.dialog:not([open]) {
+  opacity: 0;
+  transform: scale(0.96);
+  transition-duration: 150ms;
+}
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+.dialog::backdrop {
+  background: rgb(23 33 28 / 0.4);
+  transition:
+    opacity 200ms ease,
+    overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
+}
+.dialog:not([open])::backdrop {
+  opacity: 0;
+}
+@starting-style {
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
 /* Bottom sheet sobre <dialog> nativo */
 .sheet {
   margin: auto auto 0;

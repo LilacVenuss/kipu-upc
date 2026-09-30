@@ -4,8 +4,9 @@ import { homeFor, useSessionStore } from './stores/session'
 
 export function RequireAuth() {
   const sesion = useSessionStore((s) => s.sesion)
+  const salida = useSessionStore((s) => s.salida)
   const location = useLocation()
-  if (!sesion) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!sesion) return salida ? <Navigate to="/" replace /> : <Navigate to="/login" replace state={{ from: location.pathname }} />
   return <Outlet />
 }
 

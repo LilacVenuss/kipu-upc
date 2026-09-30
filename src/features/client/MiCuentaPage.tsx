@@ -1,5 +1,4 @@
-import { CalendarClock, LogOut, MapPin, Phone, Store } from 'lucide-react'
-import { useLogout } from '@/app/useLogout'
+import { CalendarClock, MapPin, Phone, Store } from 'lucide-react'
 import { useMiResumen } from '@/services/queries'
 import { CreditMeter } from '@/shared/components/finance'
 import { Money } from '@/shared/components/Money'
@@ -7,23 +6,16 @@ import { QueryView } from '@/shared/components/States'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { ScreenLayout } from '@/shared/layouts/ScreenLayout'
 import { formatDate } from '@/shared/lib/format'
-import { IconButton } from '@/shared/ui/Button'
 import { Card, SectionTitle } from '@/shared/ui/Card'
 import { Skeleton } from '@/shared/ui/Skeleton'
 
 export default function MiCuentaPage() {
   const query = useMiResumen()
-  const logout = useLogout()
 
   return (
     <ScreenLayout
       title="Mi cuenta"
       large
-      actions={
-        <>
-          <IconButton icon={LogOut} label="Cerrar sesión" onClick={logout} />
-        </>
-      }
     >
       <QueryView
         query={query}

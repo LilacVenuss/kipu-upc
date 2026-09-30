@@ -4,6 +4,8 @@ import type { Rol, Sesion } from '@/models'
 
 interface SessionState {
   sesion: Sesion | null
+  /** true tras cerrar sesión: las rutas protegidas redirigen al inicio de la app, no al login */
+  salida: boolean
   setSesion: (sesion: Sesion) => void
   clear: () => void
 }
@@ -13,8 +15,9 @@ export const useSessionStore = create<SessionState>()(
   persist(
     (set) => ({
       sesion: null,
-      setSesion: (sesion) => set({ sesion }),
-      clear: () => set({ sesion: null }),
+      salida: false,
+      setSesion: (sesion) => set({ sesion, salida: false }),
+      clear: () => set({ sesion: null, salida: true }),
     }),
     { name: 'kipu-sesion', storage: createJSONStorage(() => sessionStorage) },
   ),

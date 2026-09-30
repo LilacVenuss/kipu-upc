@@ -5,7 +5,6 @@ import {
   Croissant,
   Drumstick,
   Fish,
-  LogOut,
   MapPin,
   Package,
   Plus,
@@ -18,7 +17,6 @@ import {
 } from 'lucide-react'
 import { useDeferredValue, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { useLogout } from '@/app/useLogout'
 import type { Tienda } from '@/models'
 import { useTiendas } from '@/services/queries'
 import { Avatar } from '@/shared/components/KipuLogo'
@@ -26,7 +24,7 @@ import { EmptyState, QueryView } from '@/shared/components/States'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { ScreenLayout } from '@/shared/layouts/ScreenLayout'
 import { cn } from '@/shared/lib/cn'
-import { ButtonLink, IconButton } from '@/shared/ui/Button'
+import { ButtonLink } from '@/shared/ui/Button'
 import { SearchField } from '@/shared/ui/inputs'
 import { Skeleton } from '@/shared/ui/Skeleton'
 
@@ -103,7 +101,6 @@ export default function TiendasPage() {
   const [q, setQ] = useState('')
   const todas = useTiendas('')
   const query = useTiendas(useDeferredValue(q))
-  const logout = useLogout()
   const total = todas.data?.length
 
   return (
@@ -117,7 +114,6 @@ export default function TiendasPage() {
           </span>
         )
       }
-      actions={<IconButton icon={LogOut} label="Cerrar sesión" onClick={logout} />}
       footer={
         <ButtonLink to="/sistema/tiendas/nueva" icon={Plus}>
           Registrar tienda

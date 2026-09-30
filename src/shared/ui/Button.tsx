@@ -27,19 +27,27 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: LucideIcon
 }
 
+/**
+ * En estado de carga el texto no se mueve: el spinner ocupa el lugar del icono,
+ * o se superpone a la izquierda si el botón no tiene icono.
+ */
 export function Button({ variant, size, block, loading, icon: Icon, children, className, disabled, type = 'button', ...rest }: ButtonProps) {
   return (
     <button
       type={type}
-      className={cn(buttonClass(variant, size, block), className)}
+      className={cn(buttonClass(variant, size, block), 'relative aria-busy:cursor-wait aria-busy:opacity-100', className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...rest}
     >
-      {loading ? (
-        <LoaderCircle className="size-5 animate-spin" aria-hidden />
+      {Icon ? (
+        loading ? (
+          <LoaderCircle className="size-5 animate-spin" aria-hidden />
+        ) : (
+          <Icon className="size-5" strokeWidth={2} aria-hidden />
+        )
       ) : (
-        Icon && <Icon className="size-5" strokeWidth={2} aria-hidden />
+        loading && <LoaderCircle className="absolute left-4 size-5 animate-spin" aria-hidden />
       )}
       {children}
     </button>

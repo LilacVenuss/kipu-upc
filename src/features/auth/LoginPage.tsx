@@ -100,7 +100,7 @@ export default function LoginPage() {
           <div className="pt-1">
             <Button type="submit" loading={isSubmitting}>
               Ingresar
-              {!isSubmitting && <ArrowRight className="size-5" strokeWidth={2.25} aria-hidden />}
+              <ArrowRight className="size-5" strokeWidth={2.25} aria-hidden />
             </Button>
           </div>
         </form>

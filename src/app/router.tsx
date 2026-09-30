@@ -1,4 +1,4 @@
-import { CalendarRange, FileText, Home, Package, ReceiptText, ShoppingBag, User, Users, LogOut } from 'lucide-react'
+import { CalendarRange, FileText, Home, Package, ReceiptText, ShoppingBag, User, Users } from 'lucide-react'
 import { createBrowserRouter, Outlet } from 'react-router'
 import LoginPage from '@/features/auth/LoginPage'
 import IntroPage from '@/features/auth/intro/IntroPage'
@@ -29,12 +29,10 @@ import RegistrarTiendaPage from '@/features/system-admin/RegistrarTiendaPage'
 import TiendasPage from '@/features/system-admin/TiendasPage'
 import { RoleShell, type RouteHandle } from '@/shared/layouts/RoleShell'
 import { RedirectHome, RequireAuth, RequireRole } from './guards'
-import { useLogout } from './useLogout'
 
 const sinNav: RouteHandle = { hideNav: true }
 
 function NegocioShell() {
-  const logout = useLogout()
   return (
     <RoleShell
       tabs={[
@@ -45,7 +43,6 @@ function NegocioShell() {
       ]}
       more={[
         { label: 'Cuentas por cobrar', icon: ReceiptText, onSelect: (navigate) => navigate('/negocio/cobros') },
-        { label: 'Cerrar sesión', icon: LogOut, tone: 'danger', onSelect: () => void logout() },
       ]}
     />
   )
