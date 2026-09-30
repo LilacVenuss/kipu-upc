@@ -5,7 +5,8 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { z } from 'zod'
 import { RUBROS } from '@/features/system-admin/TiendaForm'
-import { requerido } from '@/shared/lib/forms'
+import { useEnviarPostulacion } from '@/services/queries'
+import { applyApiError, requerido } from '@/shared/lib/forms'
 import { CIUDADES, DISTRITOS_LIMA } from '@/shared/lib/ubicaciones'
 import { Button } from '@/shared/ui/Button'
 import { NoticeDialog } from '@/shared/ui/ConfirmDialog'
@@ -34,6 +35,7 @@ type Values = z.infer<typeof schema>
 export default function RegistroNegocioPage() {
   const navigate = useNavigate()
   const [enviada, setEnviada] = useState(false)
+  const enviar = useEnviarPostulacion()
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
@@ -59,8 +61,14 @@ export default function RegistroNegocioPage() {
   const esLima = useWatch({ control: form.control, name: 'ciudad' }) === 'Lima'
   const ciudad = reg('ciudad')
 
-  // Pendiente: enviar la solicitud al servicio
-  const onSubmit = form.handleSubmit(() => setEnviada(true))
+  const onSubmit = form.handleSubmit(async (v) => {
+    try {
+      await enviar.mutateAsync(v)
+      setEnviada(true)
+    } catch (e) {
+      applyApiError(e, form.setError)
+    }
+  })
 
   return (
     <AuthLayout title="Registrar mi negocio" art={{ src: '/registro-negocio.webp', width: 426, height: 158 }} back="/registro">
@@ -147,7 +155,7 @@ export default function RegistroNegocioPage() {
 
         <Captcha error={errors.captcha?.message} {...reg('captcha')} />
 
-        <Button type="submit" className="h-14 text-lg">
+        <Button type="submit" loading={enviar.isPending} className="h-14 text-lg">
           Enviar solicitud
         </Button>
       </form>

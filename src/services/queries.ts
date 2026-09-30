@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useSessionStore } from '@/app/stores/session'
-import type { ClienteInput, CompraDraft, Credenciales, EstadoItem, EstadoTienda, ItemCatalogoInput, TiendaInput } from '@/models'
+import type { ClienteInput, CompraDraft, Credenciales, EstadoItem, EstadoTienda, ItemCatalogoInput, PostulacionInput, TiendaInput } from '@/models'
 import type { CatalogoFiltro } from './contracts'
 import { api } from './index'
 
@@ -12,6 +12,7 @@ function useScope() {
 
 export const keys = {
   tiendas: ['tiendas'] as const,
+  postulaciones: ['postulaciones'] as const,
   catalogo: (scope: string) => ['catalogo', scope] as const,
   clientes: (scope: string) => ['clientes', scope] as const,
   deuda: (scope: string) => ['deuda', scope] as const,
@@ -22,18 +23,34 @@ export const keys = {
 
 /* ---------- Admin Sistema ---------- */
 
+/** Público: enviar la solicitud de registro de negocio. */
+export const useEnviarPostulacion = () => useMutation({ mutationFn: (v: PostulacionInput) => api.postulaciones.enviar(v) })
+
+export const usePostulaciones = () => useQuery({ queryKey: [...keys.postulaciones, 'list'], queryFn: () => api.postulaciones.list() })
+
+export const usePostulacion = (id: string) => useQuery({ queryKey: [...keys.postulaciones, id], queryFn: () => api.postulaciones.get(id) })
+
+export function useAceptarPostulacion() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.postulaciones.aceptar(id),
+    // Solo la lista: la solicitud atendida ya no existe y su detalle fallaría al refrescarse
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: [...keys.postulaciones, 'list'] }), qc.invalidateQueries({ queryKey: keys.tiendas })]),
+  })
+}
+
+export function useDenegarPostulacion() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.postulaciones.denegar(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...keys.postulaciones, 'list'] }),
+  })
+}
+
 export const useTiendas = (q: string) =>
   useQuery({ queryKey: [...keys.tiendas, 'list', q], queryFn: () => api.tiendas.list(q), placeholderData: keepPreviousData })
 
 export const useTienda = (id: string) => useQuery({ queryKey: [...keys.tiendas, id], queryFn: () => api.tiendas.get(id) })
-
-export function useCrearTienda() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (v: { tienda: TiendaInput; credenciales: Credenciales }) => api.tiendas.create(v.tienda, v.credenciales),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.tiendas }),
-  })
-}
 
 export function useActualizarTienda(id: string) {
   const qc = useQueryClient()

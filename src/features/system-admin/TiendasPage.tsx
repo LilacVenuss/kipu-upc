@@ -1,19 +1,4 @@
-import {
-  Apple,
-  Beef,
-  Croissant,
-  Drumstick,
-  Fish,
-  MapPin,
-  Package,
-  Plus,
-  Scissors,
-  ShoppingBasket,
-  Sparkles,
-  Store,
-  Wine,
-  type LucideIcon,
-} from 'lucide-react'
+import { ClipboardCheck, MapPin, Store } from 'lucide-react'
 import { useDeferredValue, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Tienda } from '@/models'
@@ -27,19 +12,7 @@ import { cn } from '@/shared/lib/cn'
 import { ButtonLink } from '@/shared/ui/Button'
 import { SearchField } from '@/shared/ui/inputs'
 import { Skeleton } from '@/shared/ui/Skeleton'
-
-const ICONO_RUBRO: Record<string, LucideIcon> = {
-  Supermercado: ShoppingBasket,
-  Frutería: Apple,
-  Carnicería: Beef,
-  Pollería: Drumstick,
-  Pescadería: Fish,
-  Panadería: Croissant,
-  Bazar: Package,
-  Licorería: Wine,
-  Peluquería: Scissors,
-  Spa: Sparkles,
-}
+import { RubroIcon } from './rubros'
 
 const dos = (n: number) => String(n).padStart(2, '0')
 
@@ -68,7 +41,6 @@ function Resumen({ tiendas }: { tiendas: Tienda[] }) {
 }
 
 function TiendaCard({ tienda: t, index }: { tienda: Tienda; index: number }) {
-  const Icono = ICONO_RUBRO[t.rubro] ?? Store
   return (
     <li className="rise" style={{ '--i': index } as CSSProperties}>
       <Link to={`/sistema/tiendas/${t.id}`} className="pressable flex items-center gap-3.5 rounded-card bg-surface p-3.5 shadow-card">
@@ -79,7 +51,7 @@ function TiendaCard({ tienda: t, index }: { tienda: Tienda; index: number }) {
             <StatusChip estado={t.estado} />
           </div>
           <div className="flex items-center gap-1.5 text-sm font-medium text-kipu-dark/85">
-            <Icono className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+            <RubroIcon rubro={t.rubro} />
             <span className="truncate">{t.rubro}</span>
           </div>
           {t.direccion && (
@@ -113,8 +85,8 @@ export default function TiendasPage() {
         )
       }
       footer={
-        <ButtonLink to="/sistema/tiendas/nueva" icon={Plus}>
-          Registrar tienda
+        <ButtonLink to="/sistema/postulaciones" icon={ClipboardCheck}>
+          Verificar postulaciones
         </ButtonLink>
       }
     >

@@ -17,13 +17,15 @@ import {
   type ItemCatalogo,
   type Pago,
   type PlanPagos,
+  type Postulacion,
   type Sesion,
   type Simulacion,
+  type Tienda,
 } from '@/models'
 import { Decimal, gtMoney, sumMoney, toMoney } from '@/shared/lib/decimal'
 import { todayISO } from '@/shared/lib/format'
 import type { Api } from '../contracts'
-import { createSeed, DB_VERSION, type MockCliente, type MockCompra, type MockDb } from './seed'
+import { createSeed, DB_VERSION, type MockCliente, type MockCompra, type MockDb, type MockPostulacion } from './seed'
 
 const STORAGE_KEY = 'kipu-mock-db'
 
@@ -256,6 +258,13 @@ function validarDraft(cli: MockCliente, draft: CompraDraft) {
   }
 }
 
+/** La contraseña de la solicitud nunca sale del servicio. */
+function sinPassword(p: MockPostulacion): Postulacion {
+  const copia: Partial<MockPostulacion> = clone(p)
+  delete copia.password
+  return copia as Postulacion
+}
+
 function assertUsuarioLibre(usuario: string, exceptoId?: string) {
   if (db.usuarios.some((u) => u.usuario === usuario && u.id !== exceptoId)) {
     throw new ApiError('USUARIO_EXISTE', 'DNI ya registrado', { usuario: 'DNI ya registrado' })
@@ -278,6 +287,64 @@ export const mockApi: Api = {
     },
     async logout() {
       await delay(100)
+    },
+  },
+
+  postulaciones: {
+    async enviar(input) {
+      await delay(500)
+      const dni = input.dni.trim()
+      if (db.usuarios.some((u) => u.usuario === dni)) throw new ApiError('DNI_REGISTRADO', 'DNI ya registrado', { dni: 'Este DNI ya tiene una cuenta' })
+      if (db.postulaciones.some((p) => p.dni === dni))
+        throw new ApiError('SOLICITUD_PENDIENTE', 'Ya hay una solicitud en revisión', { dni: 'Ya hay una solicitud en revisión con este DNI' })
+      const { nombres, apellidos, correo, celular, negocio, ruc, rubro, ciudad, distrito, direccion, password } = input
+      db.postulaciones.push({
+        id: nextId('p'),
+        fecha: toISO(new Date()),
+        nombres, apellidos, dni, correo, celular, negocio, ruc: ruc || undefined, rubro, ciudad, distrito, direccion, password,
+      })
+      save()
+    },
+    async list() {
+      requireSesion('ADMIN_SISTEMA')
+      await delay()
+      // Las más antiguas primero: se atienden en orden de llegada
+      return db.postulaciones.map(sinPassword).sort((a, b) => a.fecha.localeCompare(b.fecha))
+    },
+    async get(id) {
+      requireSesion('ADMIN_SISTEMA')
+      await delay()
+      return sinPassword(db.postulaciones.find((x) => x.id === id) ?? notFound())
+    },
+    async aceptar(id) {
+      requireSesion('ADMIN_SISTEMA')
+      await delay(500)
+      const p = db.postulaciones.find((x) => x.id === id) ?? notFound()
+      assertUsuarioLibre(p.dni)
+      const tienda: Tienda = {
+        id: nextId('t'),
+        nombre: p.negocio,
+        rubro: p.rubro,
+        ruc: p.ruc,
+        direccion: `${p.direccion}, ${p.distrito}, ${p.ciudad}`,
+        telefono: p.celular,
+        estado: 'ACTIVA',
+        adminUsuario: p.dni,
+      }
+      db.tiendas.push(tienda)
+      db.usuarios.push({ id: nextId('u'), usuario: p.dni, password: p.password, nombre: `${p.nombres} ${p.apellidos}`, rol: 'ADMIN_NEGOCIO', tiendaId: tienda.id })
+      db.postulaciones = db.postulaciones.filter((x) => x.id !== id)
+      // Pendiente: correo de aceptación al responsable
+      save()
+      return clone(tienda)
+    },
+    async denegar(id) {
+      requireSesion('ADMIN_SISTEMA')
+      await delay(400)
+      if (!db.postulaciones.some((x) => x.id === id)) notFound()
+      db.postulaciones = db.postulaciones.filter((x) => x.id !== id)
+      // Pendiente: correo de rechazo al responsable
+      save()
     },
   },
 

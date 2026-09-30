@@ -1,4 +1,4 @@
-import type { Cliente, Compra, Cuota, ItemCatalogo, Pago, Rol, Tienda } from '@/models'
+import type { Cliente, Compra, Cuota, ItemCatalogo, Pago, PostulacionInput, Postulacion, Rol, Tienda } from '@/models'
 
 /** Estructuras internas del mock. No forman parte del contrato. */
 
@@ -38,6 +38,9 @@ export type MockCompra = Compra & {
 
 export type MockPago = Pago & { tiendaId: string }
 
+/** La contraseña se guarda con la solicitud para crear el acceso al aceptarla. */
+export type MockPostulacion = Postulacion & Pick<PostulacionInput, 'password'>
+
 export interface MockDb {
   version: number
   seq: number
@@ -47,9 +50,10 @@ export interface MockDb {
   clientes: MockCliente[]
   compras: MockCompra[]
   pagos: MockPago[]
+  postulaciones: MockPostulacion[]
 }
 
-export const DB_VERSION = 2
+export const DB_VERSION = 3
 
 function isoOffset(days: number): string {
   const d = new Date()
@@ -143,5 +147,19 @@ export function createSeed(): MockDb {
       },
     ],
     pagos: [],
+    postulaciones: [
+      {
+        id: 'p-1', fecha: isoOffset(-2), nombres: 'Miguel Ángel', apellidos: 'Torres Vega', dni: '44556677', correo: 'miguel.torres@correo.com', celular: '912345678',
+        negocio: 'Panadería San Miguel', ruc: '10445566771', rubro: 'Panadería', ciudad: 'Lima', distrito: 'San Miguel', direccion: 'Av. La Marina 1520', password: 'kipu123',
+      },
+      {
+        id: 'p-2', fecha: isoOffset(-1), nombres: 'Lucía', apellidos: 'Flores Quispe', dni: '47881122', correo: 'lucia.flores@correo.com', celular: '998877665',
+        negocio: 'Frutería La Cosecha', rubro: 'Frutería', ciudad: 'Arequipa', distrito: 'Cayma', direccion: 'Calle Bolognesi 310', password: 'kipu123',
+      },
+      {
+        id: 'p-3', fecha: isoOffset(0), nombres: 'Jorge', apellidos: 'Ramírez Soto', dni: '40998877', correo: 'jorge.ramirez@correo.com', celular: '955443322',
+        negocio: 'Pollería El Buen Sabor', rubro: 'Pollería', ciudad: 'Lima', distrito: 'Los Olivos', direccion: 'Jr. Las Begonias 845', password: 'kipu123',
+      },
+    ],
   }
 }

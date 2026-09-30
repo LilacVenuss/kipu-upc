@@ -27,7 +27,8 @@ import MiEstadoCuentaPage from '@/features/client/MiEstadoCuentaPage'
 import MiPlanPage from '@/features/client/MiPlanPage'
 import MisComprasPage from '@/features/client/MisComprasPage'
 import DetalleTiendaPage from '@/features/system-admin/DetalleTiendaPage'
-import RegistrarTiendaPage from '@/features/system-admin/RegistrarTiendaPage'
+import DetallePostulacionPage from '@/features/system-admin/DetallePostulacionPage'
+import PostulacionesPage from '@/features/system-admin/PostulacionesPage'
 import TiendasPage from '@/features/system-admin/TiendasPage'
 import { RoleShell, type RouteHandle } from '@/shared/layouts/RoleShell'
 import { RedirectHome, RequireAuth, RequireRole } from './guards'
@@ -81,8 +82,9 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <RedirectHome /> },
           { path: 'tiendas', element: <TiendasPage /> },
-          { path: 'tiendas/nueva', element: <RegistrarTiendaPage /> },
           { path: 'tiendas/:tiendaId', element: <DetalleTiendaPage /> },
+          { path: 'postulaciones', element: <PostulacionesPage /> },
+          { path: 'postulaciones/:postulacionId', element: <DetallePostulacionPage /> },
         ],
       },
 

@@ -38,6 +38,27 @@ export interface Tienda {
 
 export type TiendaInput = Omit<Tienda, 'id' | 'estado' | 'adminUsuario'>
 
+/* ---------- Postulaciones (solicitudes de registro de negocio) ---------- */
+
+export interface Postulacion {
+  id: string
+  /** Fecha en que se envió la solicitud */
+  fecha: ISODate
+  nombres: string
+  apellidos: string
+  dni: string
+  correo: string
+  celular: string
+  negocio: string
+  ruc?: string
+  rubro: string
+  ciudad: string
+  distrito: string
+  direccion: string
+}
+
+export type PostulacionInput = Omit<Postulacion, 'id' | 'fecha'> & { password: string }
+
 /* ---------- Productos y servicios ---------- */
 
 export type ModalidadCredito = 'AL_CORTE' | 'EN_MESES'

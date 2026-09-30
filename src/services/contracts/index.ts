@@ -18,6 +18,8 @@ import type {
   EstadoItem,
   EstadoTienda,
   ItemCatalogo,
+  Postulacion,
+  PostulacionInput,
   ItemCatalogoInput,
   Pago,
   PagoPreview,
@@ -35,6 +37,18 @@ export type { CatalogoFiltro }
 export interface AuthService {
   login(credenciales: Credenciales): Promise<Sesion>
   logout(): Promise<void>
+}
+
+/** Solicitudes de registro de negocio: se envían sin sesión y las revisa el Admin Sistema. */
+export interface PostulacionesService {
+  /** Público (sin sesión). Falla si el DNI ya tiene cuenta o una solicitud pendiente. */
+  enviar(input: PostulacionInput): Promise<void>
+  list(): Promise<Postulacion[]>
+  get(id: string): Promise<Postulacion>
+  /** Crea la tienda y el acceso del responsable (ingresa con su DNI) y quita la solicitud. */
+  aceptar(id: string): Promise<Tienda>
+  /** Quita la solicitud. */
+  denegar(id: string): Promise<void>
 }
 
 export interface TiendasService {
@@ -96,6 +110,7 @@ export interface MiCuentaService {
 export interface Api {
   auth: AuthService
   tiendas: TiendasService
+  postulaciones: PostulacionesService
   catalogo: CatalogoService
   clientes: ClientesService
   compras: ComprasService
