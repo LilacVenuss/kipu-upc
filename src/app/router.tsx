@@ -2,6 +2,7 @@ import { CalendarRange, FileText, Home, Package, ReceiptText, ShoppingBag, User,
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import LoginPage from '@/features/auth/LoginPage'
 import IntroPage from '@/features/auth/intro/IntroPage'
+import RegistroPage from '@/features/auth/RegistroPage'
 import CatalogItemFormPage from '@/features/business/catalogo/CatalogItemFormPage'
 import CatalogoPage from '@/features/business/catalogo/CatalogoPage'
 import ClienteFormPage from '@/features/business/clientes/ClienteFormPage'
@@ -64,6 +65,7 @@ export const router = createBrowserRouter([
   { path: '/', element: <IntroPage /> },
   { path: '/bienvenida', element: <Navigate to="/" replace /> },
   { path: '/login', element: <LoginPage /> },
+  { path: '/registro', element: <RegistroPage /> },
   {
     element: <RequireAuth />,
     children: [

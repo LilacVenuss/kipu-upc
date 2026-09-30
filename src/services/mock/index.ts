@@ -258,7 +258,7 @@ function validarDraft(cli: MockCliente, draft: CompraDraft) {
 
 function assertUsuarioLibre(usuario: string, exceptoId?: string) {
   if (db.usuarios.some((u) => u.usuario === usuario && u.id !== exceptoId)) {
-    throw new ApiError('USUARIO_EXISTE', 'Usuario ya registrado', { usuario: 'Usuario ya registrado' })
+    throw new ApiError('USUARIO_EXISTE', 'DNI ya registrado', { usuario: 'DNI ya registrado' })
   }
 }
 

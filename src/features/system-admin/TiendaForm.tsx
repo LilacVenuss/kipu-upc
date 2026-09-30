@@ -18,7 +18,7 @@ function schemaFor(modo: 'crear' | 'editar') {
       ruc: opcional.refine((v) => v === '' || /^\d{11}$/.test(v), 'RUC de 11 dígitos'),
       direccion: opcional,
       telefono: opcional.refine((v) => v === '' || /^\d{6,12}$/.test(v), 'Teléfono no válido'),
-      usuario: requerido('Ingresa un usuario').regex(/^\S+$/, 'Sin espacios'),
+      usuario: requerido('Ingresa el DNI').regex(/^\d{8}$/, 'DNI de 8 dígitos'),
       password: modo === 'crear' ? requerido('Ingresa una contraseña').min(6, 'Mínimo 6 caracteres') : opcional,
     })
     .refine((v) => v.password === '' || v.password.length >= 6, { path: ['password'], message: 'Mínimo 6 caracteres' })
@@ -94,8 +94,8 @@ export function TiendaForm({ modo, inicial, onSubmit }: { modo: 'crear' | 'edita
       </Field>
 
       <SectionTitle>Acceso del administrador</SectionTitle>
-      <Field label="Usuario" info="Con este usuario ingresa el administrador del negocio." error={errors.usuario?.message}>
-        {(a) => <TextInput {...a} autoCapitalize="none" autoComplete="off" {...reg('usuario')} />}
+      <Field label="DNI" info="Con este DNI ingresa el administrador del negocio." error={errors.usuario?.message}>
+        {(a) => <TextInput {...a} inputMode="numeric" maxLength={8} autoComplete="off" {...reg('usuario')} />}
       </Field>
       <Field
         label={modo === 'crear' ? 'Contraseña' : 'Nueva contraseña'}

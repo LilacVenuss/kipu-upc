@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate } from 'react-router'
 import { homeFor, useSessionStore } from '@/app/stores/session'
 import { KipuLogo } from '@/shared/components/KipuLogo'
+import { ButtonLink } from '@/shared/ui/Button'
 import { cn } from '@/shared/lib/cn'
 import { SCENES } from './scenes'
 
@@ -38,12 +39,10 @@ const MOMENTOS = [
 
 /**
  * Bienvenida inmersiva: imágenes a pantalla completa que rotan solas cada 5 s,
- * card de mensajes que avanza con cada toque y botón para ingresar.
- * Tocar fuera de la card también lleva al login.
+ * card de mensajes que avanza con cada toque y botones para iniciar sesión o registrarse.
  */
 export default function IntroPage() {
   const sesion = useSessionStore((s) => s.sesion)
-  const navigate = useNavigate()
   const [imagen, setImagen] = useState(0)
   const [mensaje, setMensaje] = useState(0)
   // Imágenes que no existen todavía: se usa la ilustración SVG
@@ -63,11 +62,10 @@ export default function IntroPage() {
 
   if (sesion) return <Navigate to={homeFor(sesion.rol)} replace />
 
-  const ingresar = () => navigate('/login')
   const m = MOMENTOS[mensaje]!
 
   return (
-    <div onClick={ingresar} className="relative h-dvh w-full cursor-pointer overflow-hidden bg-bg">
+    <div className="relative h-dvh w-full overflow-hidden bg-bg">
       {/* Fondo: imágenes a pantalla completa */}
       {MOMENTOS.map((mo, n) => {
         const Scene = SCENES[n]!
@@ -107,10 +105,7 @@ export default function IntroPage() {
         {/* Card de mensajes: cada toque muestra el siguiente */}
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            setMensaje((i) => (i + 1) % MOMENTOS.length)
-          }}
+          onClick={() => setMensaje((i) => (i + 1) % MOMENTOS.length)}
           aria-label={`${m.titulo}. ${m.texto}. Toca para ver el siguiente mensaje`}
           className="pressable block w-full cursor-pointer rounded-[28px] bg-white/78 px-5 py-[18px] text-left shadow-[0_12px_40px_rgb(6_78_59/0.14)] ring-1 ring-white/70 backdrop-blur-xl"
         >
@@ -144,17 +139,15 @@ export default function IntroPage() {
           </span>
         </button>
 
-        {/* Acción */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            ingresar()
-          }}
-          className="pressable flex h-12 w-full items-center justify-center rounded-full bg-primary px-5 text-[15px] font-semibold text-on-primary shadow-[0_6px_16px_rgb(22_224_133/0.3)]"
-        >
-          Toca en cualquier parte para ingresar
-        </button>
+        {/* Acciones */}
+        <div className="grid grid-cols-2 gap-3">
+          <ButtonLink to="/login" size="sm" className="h-12 text-[15px]">
+            Iniciar sesión
+          </ButtonLink>
+          <ButtonLink to="/registro" variant="secondary" size="sm" className="h-12 bg-white/85 text-[15px] ring-white/70 backdrop-blur-xl">
+            Registrarme
+          </ButtonLink>
+        </div>
       </div>
     </div>
   )

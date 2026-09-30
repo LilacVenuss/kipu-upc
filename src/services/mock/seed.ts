@@ -49,7 +49,7 @@ export interface MockDb {
   pagos: MockPago[]
 }
 
-export const DB_VERSION = 1
+export const DB_VERSION = 2
 
 function isoOffset(days: number): string {
   const d = new Date()
@@ -64,19 +64,19 @@ export function createSeed(): MockDb {
     version: DB_VERSION,
     seq: 100,
     usuarios: [
-      { id: 'u-admin', usuario: 'admin', password: 'kipu123', nombre: 'Administrador', rol: 'ADMIN_SISTEMA' },
-      { id: 'u-rosa', usuario: 'rosa', password: 'kipu123', nombre: 'Rosa Huamán', rol: 'ADMIN_NEGOCIO', tiendaId: 't-1' },
-      { id: 'u-estilo', usuario: 'estilo', password: 'kipu123', nombre: 'Carla Mendoza', rol: 'ADMIN_NEGOCIO', tiendaId: 't-2' },
-      { id: 'u-huerto', usuario: 'huerto', password: 'kipu123', nombre: 'Pedro Salas', rol: 'ADMIN_NEGOCIO', tiendaId: 't-3' },
+      { id: 'u-admin', usuario: '10203040', password: 'kipu123', nombre: 'Administrador', rol: 'ADMIN_SISTEMA' },
+      { id: 'u-rosa', usuario: '41526374', password: 'kipu123', nombre: 'Rosa Huamán', rol: 'ADMIN_NEGOCIO', tiendaId: 't-1' },
+      { id: 'u-estilo', usuario: '42635187', password: 'kipu123', nombre: 'Carla Mendoza', rol: 'ADMIN_NEGOCIO', tiendaId: 't-2' },
+      { id: 'u-huerto', usuario: '43718296', password: 'kipu123', nombre: 'Pedro Salas', rol: 'ADMIN_NEGOCIO', tiendaId: 't-3' },
       { id: 'u-c1', usuario: '45678912', password: 'kipu123', nombre: 'Juan Pérez', rol: 'CLIENTE', tiendaId: 't-1', clienteId: 'c-1' },
       { id: 'u-c2', usuario: '70123456', password: 'kipu123', nombre: 'María Quispe', rol: 'CLIENTE', tiendaId: 't-1', clienteId: 'c-2' },
       { id: 'u-c3', usuario: '41234567', password: 'kipu123', nombre: 'Luis Ramos', rol: 'CLIENTE', tiendaId: 't-1', clienteId: 'c-3' },
       { id: 'u-c4', usuario: '46789123', password: 'kipu123', nombre: 'Ana Torres', rol: 'CLIENTE', tiendaId: 't-2', clienteId: 'c-4' },
     ],
     tiendas: [
-      { id: 't-1', nombre: 'Bodega Doña Rosa', rubro: 'Bodega', ruc: '10456789123', direccion: 'Jr. Los Olivos 245, Lima', telefono: '987654321', estado: 'ACTIVA', adminUsuario: 'rosa' },
-      { id: 't-2', nombre: 'Peluquería Estilo', rubro: 'Peluquería', direccion: 'Av. Grau 1180, Trujillo', telefono: '956123478', estado: 'ACTIVA', adminUsuario: 'estilo' },
-      { id: 't-3', nombre: 'Frutería El Huerto', rubro: 'Frutería', direccion: 'Mercado Central, puesto 38', estado: 'INACTIVA', adminUsuario: 'huerto' },
+      { id: 't-1', nombre: 'Bodega Doña Rosa', rubro: 'Bodega', ruc: '10456789123', direccion: 'Jr. Los Olivos 245, Lima', telefono: '987654321', estado: 'ACTIVA', adminUsuario: '41526374' },
+      { id: 't-2', nombre: 'Peluquería Estilo', rubro: 'Peluquería', direccion: 'Av. Grau 1180, Trujillo', telefono: '956123478', estado: 'ACTIVA', adminUsuario: '42635187' },
+      { id: 't-3', nombre: 'Frutería El Huerto', rubro: 'Frutería', direccion: 'Mercado Central, puesto 38', estado: 'INACTIVA', adminUsuario: '43718296' },
     ],
     items: [
       { tiendaId: 't-1', id: 'i-1', tipo: 'PRODUCTO', nombre: 'Arroz extra', marca: 'Costeño', unidadMedida: 'Bolsa 5 kg', proveedor: 'Distribuidora Norte', precioContado: '22.50', precioCredito: '24.00', stock: 18, modalidades: ['AL_CORTE', 'EN_MESES'], estado: 'ACTIVO' },
