@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-01 (commit `0e29736` + cambios sin commit).
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-01 (commit `d895a03`).
 
 ## Contexto
 
@@ -48,7 +48,7 @@
 | `36c5888` | Inicio Admin Negocio: tarjeta "Por cobrar" en verde claro (degradado menta, borde `#86EFAC`, icono en chip blanco, monto 34px, círculo oscuro "ir a cobros", respuesta al tocar y foco visible) y botón "Registrar compra" verde del login rediseñado (icono en chip, subtítulo "Nueva compra al crédito", círculo oscuro con flecha, sombra y respuesta al tocar sin mover el layout; reglas de `pro-rules.md` de la skill ui-ux-pro-max); iniciales de clientes en Próximos pagos con el `Avatar` compartido (menta), igual que en el resto de la app |
 | `36c5888` | Inicio Admin Negocio según mockup v2: sin chip del rol; "Hola" 52px + nombre; "Registrar compra" cuadrado verde (degradado `#88F3C3`→`#25D193` tomado de la imagen de referencia, subtítulo `#0B5E3C`, crece si el texto no cabe) bajo el saludo; robot nuevo grande a la derecha (`public/negocio-robot.webp`, recortado por crecimiento de región del fondo + formas de cabeza/torso; cabeza completa, alto 290px); "Por cobrar" tarjeta clara (`#F4FEF9`→`#E6FCF1`) con borde menta, círculo oscuro y barras `#9CF2CB` de adorno (no son datos). Textos más grandes: Hola 58px, nombre 25px, Registrar compra 26px, monto 42px. Barra inferior sin "Compras". Títulos de indicadores sin salto de línea. Verificado con captura headless |
 | `b597c65` | Inicio Admin Negocio: etiqueta "Administrador de negocio" (texto informativo, no es botón ni diálogo): fondo `#FFEDD5`, borde `#FED7AA`, texto `#C2410C` 14px negrita; va en la misma columna que el robot, encima, así no se cruzan en ningún ancho |
-| _(sin commit)_ | Registro de cliente y de negocio: tras el captcha, casilla obligatoria "He leído y acepto los Términos y Condiciones y la Política de Privacidad de Kipu." con nota pequeña de tratamiento de datos; cada enlace abre un panel (`Sheet`) con su texto. Componente `src/features/auth/AceptarTerminos.tsx` (textos del usuario), validación `terminos` en `registro-schemas.ts` |
+| `d895a03` | Registro de cliente y de negocio: tras el captcha, casilla obligatoria "He leído y acepto los Términos y Condiciones y la Política de Privacidad de Kipu." con nota pequeña de tratamiento de datos; cada enlace abre un panel (`Sheet`) con su texto. Componente `src/features/auth/AceptarTerminos.tsx` (textos del usuario), validación `terminos` en `registro-schemas.ts` |
 
 ## Decisiones tomadas
 
