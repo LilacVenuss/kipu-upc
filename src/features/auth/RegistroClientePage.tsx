@@ -6,11 +6,12 @@ import { z } from 'zod'
 import { requerido } from '@/shared/lib/forms'
 import { Button } from '@/shared/ui/Button'
 import { Field } from '@/shared/ui/inputs'
+import { AceptarTerminos } from './AceptarTerminos'
 import { AuthHeading, AuthLayout, Captcha, DigitsInput, IconInput, PasswordInput } from './AuthLayout'
-import { apellidos, captcha, celular, correo, dni, EDAD_MINIMA, fechaNacimiento, haceAnios, nombres, password } from './registro-schemas'
+import { apellidos, captcha, celular, terminos, correo, dni, EDAD_MINIMA, fechaNacimiento, haceAnios, nombres, password } from './registro-schemas'
 
 const schema = z
-  .object({ dni, nombres, apellidos, fechaNacimiento, correo, celular, password, confirmar: requerido('Confirma tu contraseña'), captcha })
+  .object({ dni, nombres, apellidos, fechaNacimiento, correo, celular, password, confirmar: requerido('Confirma tu contraseña'), captcha, terminos })
   .refine((v) => v.confirmar === v.password, { path: ['confirmar'], message: 'Las contraseñas no coinciden' })
 type Values = z.infer<typeof schema>
 
@@ -19,7 +20,7 @@ export default function RegistroClientePage() {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
-    defaultValues: { dni: '', nombres: '', apellidos: '', fechaNacimiento: '', correo: '', celular: '', password: '', confirmar: '', captcha: false },
+    defaultValues: { dni: '', nombres: '', apellidos: '', fechaNacimiento: '', correo: '', celular: '', password: '', confirmar: '', captcha: false, terminos: false },
   })
   const { errors } = form.formState
   const reg = form.register
@@ -60,6 +61,7 @@ export default function RegistroClientePage() {
         </Field>
 
         <Captcha error={errors.captcha?.message} {...reg('captcha')} />
+        <AceptarTerminos error={errors.terminos?.message} {...reg('terminos')} />
 
         <Button type="submit" className="h-14 text-lg">
           Crear cuenta

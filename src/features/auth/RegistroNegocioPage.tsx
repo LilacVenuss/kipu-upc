@@ -11,8 +11,9 @@ import { CIUDADES, DISTRITOS_LIMA } from '@/shared/lib/ubicaciones'
 import { Button } from '@/shared/ui/Button'
 import { NoticeDialog } from '@/shared/ui/ConfirmDialog'
 import { Field } from '@/shared/ui/inputs'
+import { AceptarTerminos } from './AceptarTerminos'
 import { AuthHeading, AuthLayout, Captcha, DigitsInput, IconInput, IconSelect, PasswordInput } from './AuthLayout'
-import { apellidos, captcha, celular, correo, dni, nombres, password, rucOpcional } from './registro-schemas'
+import { apellidos, captcha, celular, terminos, correo, dni, nombres, password, rucOpcional } from './registro-schemas'
 
 const schema = z.object({
   nombres,
@@ -28,6 +29,7 @@ const schema = z.object({
   direccion: requerido('Ingresa la dirección de tu negocio'),
   password,
   captcha,
+  terminos,
 })
 type Values = z.infer<typeof schema>
 
@@ -53,6 +55,7 @@ export default function RegistroNegocioPage() {
       direccion: '',
       password: '',
       captcha: false,
+      terminos: false,
     },
   })
   const { errors } = form.formState
@@ -154,6 +157,7 @@ export default function RegistroNegocioPage() {
         </Field>
 
         <Captcha error={errors.captcha?.message} {...reg('captcha')} />
+        <AceptarTerminos error={errors.terminos?.message} {...reg('terminos')} />
 
         <Button type="submit" loading={enviar.isPending} className="h-14 text-lg">
           Enviar solicitud
