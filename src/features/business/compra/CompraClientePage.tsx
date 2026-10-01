@@ -1,6 +1,6 @@
-import { Check, Users } from 'lucide-react'
+import { Check, ChevronRight, Plus, Users } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useCompraDraft } from '@/app/stores/compraDraft'
 import { useClientes } from '@/services/queries'
 import { Avatar } from '@/shared/components/KipuLogo'
@@ -27,6 +27,18 @@ export default function CompraClientePage() {
       header={
         <div className="space-y-4">
           <CompraStepper paso={0} />
+          {/* Registrar un cliente nuevo sin salir de la compra: al guardarlo vuelve aquí ya elegido */}
+          <Link
+            to="/negocio/clientes/nuevo"
+            state={{ desdeCompra: true }}
+            className="pressable flex items-center gap-3.5 rounded-[22px] bg-kipu-mint-50 p-3 ring-1 ring-kipu-mint ring-inset"
+          >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#C9F5DE] text-kipu-dark" aria-hidden>
+              <Plus className="size-6" strokeWidth={2.25} />
+            </span>
+            <span className="flex-1 text-[17px] font-semibold text-text">Nuevo cliente</span>
+            <ChevronRight className="size-5 text-kipu-dark" strokeWidth={2.25} aria-hidden />
+          </Link>
           <SearchField value={q} onChange={setQ} placeholder="Nombre o documento" label="Buscar cliente" />
         </div>
       }
@@ -64,12 +76,15 @@ export default function CompraClientePage() {
                         <Avatar name={c.nombre} />
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{c.nombre}</span>
-                        <span className="text-sm text-muted">
-                          Disponible <Money value={c.creditoDisponible} moneda={c.condiciones.moneda} className="text-sm text-text" />
+                        <span className="flex items-center gap-2">
+                          <span className="min-w-0 truncate text-[17px] font-semibold">{c.nombre}</span>
+                          {c.estado === 'EN_MORA' && <StatusChip estado="EN_MORA" />}
+                        </span>
+                        <span className="block text-[15px] whitespace-nowrap text-muted">
+                          Disponible <Money value={c.creditoDisponible} moneda={c.condiciones.moneda} className="text-[15px] font-semibold text-text" />
                         </span>
                       </span>
-                      {c.estado === 'EN_MORA' && <StatusChip estado="EN_MORA" />}
+                      <ChevronRight className="size-5 shrink-0 text-muted" strokeWidth={2} aria-hidden />
                     </button>
                   </li>
                 )

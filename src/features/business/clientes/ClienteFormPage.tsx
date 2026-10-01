@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
+import { useCompraDraft } from '@/app/stores/compraDraft'
 import { z } from 'zod'
 import type { Cliente, ClienteInput } from '@/models'
 import { useCliente, useGuardarCliente } from '@/services/queries'
@@ -94,6 +95,8 @@ const FORM_ID = 'cliente-form'
 
 function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnType<typeof useGuardarCliente> }) {
   const navigate = useNavigate()
+  const desdeCompra = (useLocation().state as { desdeCompra?: boolean } | null)?.desdeCompra === true
+  const setClienteCompra = useCompraDraft((s) => s.setCliente)
   const form = useForm<Values>({ resolver: zodResolver(schemaFor(!cliente)), mode: 'onTouched', defaultValues: toValues(cliente) })
   const { errors } = form.formState
   const reg = form.register
@@ -104,7 +107,11 @@ function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnT
     try {
       const c = await guardar.mutateAsync(toInput(v))
       toast.success(cliente ? 'Cambios guardados' : 'Cliente registrado')
-      navigate(`/negocio/clientes/${c.id}`, { replace: true })
+      // Registrado desde "Registrar compra": vuelve a la compra con el cliente ya elegido
+      if (desdeCompra) {
+        setClienteCompra(c)
+        navigate('/negocio/compra/items', { replace: true })
+      } else navigate(`/negocio/clientes/${c.id}`, { replace: true })
     } catch (e) {
       applyApiError(e, form.setError)
     }

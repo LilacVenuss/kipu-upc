@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Cuota, Moneda, Money as MoneyValue } from '@/models'
 import { cn } from '@/shared/lib/cn'
@@ -111,14 +110,21 @@ export function BreakdownList({ lines, total, totalLabel = 'Total', moneda, orde
 
 /* ---------- QuipuStepper: cuerda con nudos ---------- */
 
+/** Cuerda trenzada (rayas diagonales) del quipu */
+const CUERDA = 'repeating-linear-gradient(115deg, #CDEFDD 0 3px, #E3F7EC 3px 6px)'
+const CUERDA_HECHA = 'repeating-linear-gradient(115deg, #16E085 0 3px, #4FE7A2 3px 6px)'
+
+/** Pasos como un quipu: nudos sobre una cuerda; verdes los hechos y el actual, pálidos los pendientes. */
 export function QuipuStepper({ steps, current }: { steps: string[]; current: number }) {
+  const avance = current / Math.max(1, steps.length - 1)
   return (
     <nav aria-label="Pasos de la compra" className="px-1">
       <ol className="relative flex justify-between">
-        <span className="absolute top-2.5 right-3 left-3 h-0.5 rounded-full bg-kipu-mint" aria-hidden />
+        {/* La cuerda va de centro a centro del primer y último nudo */}
+        <span className="absolute top-[20px] right-7 left-7 h-[5px] rounded-full" style={{ backgroundImage: CUERDA }} aria-hidden />
         <span
-          className="absolute top-2.5 left-3 h-0.5 origin-left rounded-full bg-primary-strong transition-transform duration-300 ease-[var(--ease-out-strong)]"
-          style={{ right: '0.75rem', transform: `scaleX(${current / Math.max(1, steps.length - 1)})` }}
+          className="absolute top-[20px] left-7 h-[5px] origin-left rounded-full transition-transform duration-300 ease-[var(--ease-out-strong)]"
+          style={{ right: '1.75rem', backgroundImage: CUERDA_HECHA, transform: `scaleX(${avance})` }}
           aria-hidden
         />
         {steps.map((s, i) => {
@@ -126,17 +132,19 @@ export function QuipuStepper({ steps, current }: { steps: string[]; current: num
           const active = i === current
           return (
             <li key={s} className="relative z-10 flex w-14 flex-col items-center gap-1.5" aria-current={active ? 'step' : undefined}>
-              <span
-                className={cn(
-                  'flex size-5.5 items-center justify-center rounded-full ring-2 ring-offset-2 ring-offset-bg transition-colors',
-                  done && 'bg-primary-strong ring-primary-strong',
-                  active && 'bg-primary ring-kipu-dark',
-                  !done && !active && 'bg-surface ring-kipu-mint',
-                )}
-              >
-                {done && <Check className="size-3.5 text-white" strokeWidth={3} aria-hidden />}
+              <span className="flex size-11 items-center justify-center">
+                <img
+                  src={done || active ? '/nudo-activo.webp' : '/nudo-pendiente.webp'}
+                  alt=""
+                  width={56}
+                  height={56}
+                  className={cn(
+                    'transition-[width,height,filter] duration-300',
+                    active ? 'size-11 drop-shadow-[0_4px_8px_rgb(22_224_133/0.45)]' : 'size-9',
+                  )}
+                />
               </span>
-              <span className={cn('text-center text-[11px] leading-tight font-semibold', active ? 'text-kipu-dark' : 'text-muted')}>
+              <span className={cn('text-center text-[13px] leading-tight whitespace-nowrap', active ? 'font-bold text-[#0A7A4D]' : done ? 'font-semibold text-kipu-dark' : 'text-muted')}>
                 {s}
                 <span className="sr-only">{done ? ' (completado)' : active ? ' (actual)' : ''}</span>
               </span>
