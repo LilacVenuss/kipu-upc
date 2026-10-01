@@ -53,7 +53,7 @@ export interface MockDb {
   postulaciones: MockPostulacion[]
 }
 
-export const DB_VERSION = 6
+export const DB_VERSION = 7
 
 function isoOffset(days: number): string {
   const d = new Date()
@@ -76,8 +76,10 @@ export function createSeed(): MockDb {
       { id: 'u-c2', usuario: '70123456', password: 'kipu123', nombre: 'María Quispe', rol: 'CLIENTE' },
       { id: 'u-c3', usuario: '41234567', password: 'kipu123', nombre: 'Luis Ramos', rol: 'CLIENTE' },
       { id: 'u-c4', usuario: '46789123', password: 'kipu123', nombre: 'Ana Torres', rol: 'CLIENTE' },
-      // Rosa también es cliente (de la Peluquería Estilo): al ingresar elige el rol
+      // Cada admin tiene también su cuenta de cliente (mismo DNI y contraseña): al ingresar elige el rol
       { id: 'u-c5', usuario: '41526374', password: 'kipu123', nombre: 'Rosa Huamán', rol: 'CLIENTE' },
+      { id: 'u-c6', usuario: '42635187', password: 'kipu123', nombre: 'Carla Mendoza', rol: 'CLIENTE' },
+      { id: 'u-c7', usuario: '43718296', password: 'kipu123', nombre: 'Pedro Salas', rol: 'CLIENTE' },
     ],
     tiendas: [
       { id: 't-1', nombre: 'Bodega Doña Rosa', rubro: 'Bodega', ruc: '10456789123', correo: 'rosa.huaman@correo.com', ciudad: 'Lima', distrito: 'Los Olivos', direccion: 'Jr. Los Olivos 245', telefono: '987654321', estado: 'ACTIVA', adminUsuario: '41526374' },

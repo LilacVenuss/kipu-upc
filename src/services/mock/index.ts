@@ -283,6 +283,17 @@ function assertUsuarioLibre(usuario: string, rol: Sesion['rol'], exceptoId?: str
   }
 }
 
+/**
+ * Acceso del admin de una tienda. También le crea su cuenta de cliente con el mismo DNI y contraseña,
+ * salvo que ya fuera cliente (se registró antes y luego solicitó su negocio): esa cuenta se conserva.
+ */
+function crearAdmin(usuario: string, password: string, nombre: string, tiendaId: string) {
+  db.usuarios.push({ id: nextId('u'), usuario, password, nombre, rol: 'ADMIN_NEGOCIO', tiendaId })
+  if (!db.usuarios.some((u) => u.usuario === usuario && u.rol === 'CLIENTE')) {
+    db.usuarios.push({ id: nextId('u'), usuario, password, nombre, rol: 'CLIENTE' })
+  }
+}
+
 /* ---------- API ---------- */
 
 export const mockApi: Api = {
@@ -359,7 +370,7 @@ export const mockApi: Api = {
         adminUsuario: p.dni,
       }
       db.tiendas.push(tienda)
-      db.usuarios.push({ id: nextId('u'), usuario: p.dni, password: p.password, nombre: `${p.nombres} ${p.apellidos}`, rol: 'ADMIN_NEGOCIO', tiendaId: tienda.id })
+      crearAdmin(p.dni, p.password, `${p.nombres} ${p.apellidos}`, tienda.id)
       db.postulaciones = db.postulaciones.filter((x) => x.id !== id)
       // Pendiente: correo de aceptación al responsable
       save()
@@ -393,7 +404,7 @@ export const mockApi: Api = {
       assertUsuarioLibre(cred.usuario, 'ADMIN_NEGOCIO')
       const tienda = { ...input, id: nextId('t'), estado: 'ACTIVA' as const, adminUsuario: cred.usuario }
       db.tiendas.push(tienda)
-      db.usuarios.push({ id: nextId('u'), usuario: cred.usuario, password: cred.password, nombre: input.nombre, rol: 'ADMIN_NEGOCIO', tiendaId: tienda.id })
+      crearAdmin(cred.usuario, cred.password, input.nombre, tienda.id)
       save()
       return clone(tienda)
     },
@@ -420,7 +431,7 @@ export const mockApi: Api = {
       const u = db.usuarios.find((x) => x.rol === 'ADMIN_NEGOCIO' && x.tiendaId === id)
       assertUsuarioLibre(cred.usuario, 'ADMIN_NEGOCIO', u?.id)
       if (u) Object.assign(u, { usuario: cred.usuario, password: cred.password })
-      else db.usuarios.push({ id: nextId('u'), usuario: cred.usuario, password: cred.password, nombre: t.nombre, rol: 'ADMIN_NEGOCIO', tiendaId: id })
+      else crearAdmin(cred.usuario, cred.password, t.nombre, id)
       t.adminUsuario = cred.usuario
       save()
       return clone(t)

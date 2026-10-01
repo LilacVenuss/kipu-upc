@@ -18,11 +18,22 @@ describe('cuentas por DNI', () => {
     expect((await api.auth.login({ usuario: '41526374', password: 'kipu123', rol: 'CLIENTE' })).rol).toBe('CLIENTE')
   })
 
-  it('un DNI solo tiene una cuenta de cliente, pero un admin puede crearse una', async () => {
+  it('un DNI solo tiene una cuenta de cliente', async () => {
     const input = { dni: '45678912', nombres: 'Juan', apellidos: 'Pérez', fechaNacimiento: '1988-03-14', correo: 'j@x.com', celular: '912345678', password: 'secreto' }
     await expect(api.auth.registrarCliente(input)).rejects.toMatchObject({ code: 'DNI_REGISTRADO' })
-    await api.auth.registrarCliente({ ...input, dni: '42635187' })
-    await expect(api.auth.login({ usuario: '42635187', password: 'secreto' })).resolves.toMatchObject({ rol: 'CLIENTE' })
+  })
+
+  it('aceptar un negocio crea admin y cliente; si ya era cliente conserva su cuenta', async () => {
+    const negocio = { nombres: 'Ana', apellidos: 'Lima', correo: 'a@x.com', celular: '912345678', negocio: 'Bazar', rubro: 'Bodega', ciudad: 'Lima', distrito: 'Lince', direccion: 'Av. 1' }
+    await api.postulaciones.enviar({ ...negocio, dni: '11112222', password: 'nueva1' })
+    await api.postulaciones.enviar({ ...negocio, dni: '45678912', password: 'nueva2' }) // Juan ya es cliente
+    await entrar({ usuario: '10203040', password: 'kipu123' })
+    for (const p of await api.postulaciones.list()) if (['11112222', '45678912'].includes(p.dni)) await api.postulaciones.aceptar(p.id)
+
+    await expect(api.auth.login({ usuario: '11112222', password: 'nueva1' })).rejects.toMatchObject({ code: 'ELEGIR_ROL' })
+    await expect(api.auth.login({ usuario: '11112222', password: 'nueva1', rol: 'CLIENTE' })).resolves.toMatchObject({ rol: 'CLIENTE' })
+    await expect(api.auth.login({ usuario: '45678912', password: 'nueva2' })).resolves.toMatchObject({ rol: 'ADMIN_NEGOCIO' })
+    await expect(api.auth.login({ usuario: '45678912', password: 'kipu123' })).resolves.toMatchObject({ rol: 'CLIENTE' })
   })
 
   it('el cliente ve sus deudas en todas las tiendas que lo registraron', async () => {

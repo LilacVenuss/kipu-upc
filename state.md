@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-01 (commit `efe66c9`).
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-01 (cambios sin commit: admin con cuenta de cliente).
 
 ## Contexto
 
@@ -14,7 +14,7 @@
 - Vite 8 + React 19 + TypeScript + Tailwind v4 + React Router 7 + TanStack Query + Zustand + React Hook Form + Zod 4 + lucide-react + decimal.js + tailwind-merge.
 - `npm run dev` (puerto 5173, abrir `http://localhost:5173`, no 127.0.0.1) · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build`.
 - Datos: capa de servicios con contratos (`src/services/contracts`) e implementación **mock** persistida en `localStorage` (`kipu-mock-db`). Para reiniciar datos: `localStorage.removeItem('kipu-mock-db')`.
-- Cuentas de prueba (contraseña `kipu123`, se ingresa con DNI): `10203040` (Admin Sistema), `41526374` (Rosa: Admin Negocio de Bodega Doña Rosa **y** cliente de Peluquería Estilo → al ingresar elige rol), `42635187` (Admin Negocio Carla, Peluquería Estilo), `45678912` (Cliente Juan Pérez: debe en Bodega Doña Rosa (en mora) y en Peluquería Estilo). Tienda Frutería El Huerto (admin `43718296`) está dada de baja.
+- Cuentas de prueba (contraseña `kipu123`, se ingresa con DNI): `10203040` (Admin Sistema), `41526374` (Rosa: Admin Negocio de Bodega Doña Rosa **y** cliente de Peluquería Estilo), `42635187` (Admin Negocio Carla, Peluquería Estilo). Todo admin tiene también cuenta de cliente → al ingresar elige rol, `45678912` (Cliente Juan Pérez: debe en Bodega Doña Rosa (en mora) y en Peluquería Estilo). Tienda Frutería El Huerto (admin `43718296`) está dada de baja.
 
 ## Estructura clave
 
@@ -51,6 +51,7 @@
 | `d895a03` | Registro de cliente y de negocio: tras el captcha, casilla obligatoria "He leído y acepto los Términos y Condiciones y la Política de Privacidad de Kipu." con nota pequeña de tratamiento de datos; cada enlace abre un panel (`Sheet`) con su texto. Componente `src/features/auth/AceptarTerminos.tsx` (textos del usuario), validación `terminos` en `registro-schemas.ts` |
 | `cc6133f` | Registrar compra con diseño de quipu: `QuipuStepper` rediseñado (cuerda trenzada y nudos recortados del mockup `public/nudo-activo.webp`/`nudo-pendiente.webp`; hechos y actual en verde, actual más grande con brillo, pendientes pálidos; tramo recorrido de la cuerda en verde). Paso Cliente: botón "Nuevo cliente" que abre el formulario de cliente y, al guardar, vuelve a la compra en Ítems con ese cliente elegido (`state.desdeCompra`); filas con chip En mora junto al nombre y flecha |
 | `efe66c9` | **Cuentas de cliente por DNI** (regla del usuario): el cliente crea su cuenta en `/registro/cliente` ("Crear cuenta" ya guarda; aviso "Cuenta creada" → login). Un DNI tiene como máximo una cuenta por rol: puede ser admin de una tienda y cliente a la vez. La tienda registra al cliente con su DNI y condiciones, **sin contraseña** (se quitó "Acceso de consulta" del formulario); el mismo DNI puede estar en varias tiendas. Al ingresar como cliente ve todo lo que las tiendas registraron con su DNI: Mi cuenta muestra una tarjeta de deuda + disponible + datos por tienda (vacío: "Aún no tienes deudas"); Compras muestra la tienda en cada compra; Plan la incluye en el selector; Estado de cuenta muestra uno por tienda. Login: si el DNI y la contraseña coinciden con cuenta de negocio y de cliente, aparece "¿Cómo quieres ingresar?" (Como negocio / Como cliente; `ApiError` `ELEGIR_ROL`, `Credenciales.rol`). **Cliente en mora no puede comprar en esa tienda** hasta pagar: el mock rechaza (`CLIENTE_EN_MORA`), en Registrar compra su fila queda deshabilitada con "Debe pagar su deuda vencida para comprar" y en el detalle del cliente el botón "Registrar compra" se deshabilita. Modelo: `Sesion` sin `clienteId`; `ResumenCliente.cuentas`, `EstadoCuentaTienda`, `Compra.tienda` (solo en consultas del cliente), `RegistroClienteInput`; `ClienteInput` sin `passwordAcceso`. Mock `DB_VERSION = 6`. Prueba `src/services/mock/cuentas.test.ts`. Verificado con capturas headless |
+| (sin commit) | **Admin = también cliente**: al crearse el acceso de un admin de negocio (aceptar postulación, crear tienda o asignar credenciales) se le crea su cuenta de cliente con el mismo DNI y contraseña (`crearAdmin` en el mock). Si el DNI ya era cliente (se registró antes), conserva su cuenta y contraseña de cliente: para tener ambos roles debe solicitar el registro de su negocio. Registro de negocio: nota en DNI ("ingresarás como negocio y como cliente; si ya eres cliente usa el mismo"). Seed con cuentas de cliente para Carla y Pedro, `DB_VERSION = 7`. Cuentas de prueba del login: Admin sistema, Admin negocio (y cliente) Rosa, Cliente Juan |
 
 ## Decisiones tomadas
 
@@ -60,6 +61,7 @@
 - Botones con carga: el texto no se mueve (spinner en el lugar del icono o superpuesto).
 - Montos y tasas como **string** (sin floats); tasas con ≥7 decimales, dinero con 2. El frontend **no calcula** finanzas: el mock usa valores ilustrativos (no es método francés).
 - Acceso del cliente: se registra solo (`/registro/cliente`) con DNI + contraseña. Las tiendas lo registran con su DNI (sin contraseña) y él ve sus deudas en todas. Un DNI: una cuenta de cliente; puede además ser admin de tienda (al ingresar elige rol si ambas contraseñas coinciden).
+- Admin de negocio: siempre tiene cuenta de cliente con su DNI (se crea con la misma contraseña al aceptarse su negocio). Un cliente que quiera ser admin envía la solicitud de negocio con su DNI; al aceptarse conserva su contraseña de cliente y la de negocio es la de la solicitud.
 - Bloqueo de compras: solo si el cliente está **en mora** en esa tienda (cuota vencida sin pagar). Con deuda al día sigue comprando hasta su límite.
 - Registro de cliente guarda solo DNI, nombre y contraseña; correo, celular y fecha de nacimiento aún no se guardan (marcado `ponytail:` en el mock).
 - Admin Negocio: barra inferior solo con Inicio, Clientes y Productos (sin "Más" ni "Compras"); Cuentas por cobrar y Registrar compra se abren desde el inicio.

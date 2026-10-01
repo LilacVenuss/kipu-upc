@@ -22,9 +22,8 @@ type Values = z.infer<typeof schema>
 
 const demo = [
   ['Admin sistema', '10203040'],
-  ['Admin negocio', '42635187'],
   ['Cliente', '45678912'],
-  ['Negocio y cliente', '41526374'],
+  ['Admin negocio (y cliente)', '41526374'],
 ] as const
 
 export default function LoginPage() {

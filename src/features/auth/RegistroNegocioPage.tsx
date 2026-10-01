@@ -84,7 +84,7 @@ export default function RegistroNegocioPage() {
         <Field label="Apellidos del responsable" error={errors.apellidos?.message}>
           {(a) => <IconInput {...a} icon={UserRound} placeholder="Ingresa tus apellidos" autoComplete="family-name" {...reg('apellidos')} />}
         </Field>
-        <Field label="DNI" error={errors.dni?.message}>
+        <Field label="DNI" info="Con este DNI ingresarás como negocio y como cliente. Si ya eres cliente de Kipu, usa el mismo." error={errors.dni?.message}>
           {(a) => <DigitsInput {...a} icon={IdCard} placeholder="Ingresa tu DNI" maxLength={8} autoComplete="off" {...reg('dni')} />}
         </Field>
         <Field label="Correo" info="Aquí te avisaremos cuando tu negocio sea aprobado." error={errors.correo?.message}>
