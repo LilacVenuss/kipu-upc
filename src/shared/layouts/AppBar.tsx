@@ -19,7 +19,7 @@ export function AppBar({ transparente = false }: { transparente?: boolean }) {
 
   return (
     <>
-      <div className={cn('-mx-4 flex h-16 items-center justify-between px-4', !transparente && 'border-b border-kipu-mint/70 bg-kipu-mint-50')}>
+      <div className={cn('relative z-20 -mx-4 flex h-16 items-center justify-between px-4', !transparente && 'border-b border-kipu-mint/70 bg-kipu-mint-50')}>
         <Link to={rol ? homeFor(rol) : '/'} aria-label="Ir al inicio" className="pressable -ml-1 flex h-11 items-center rounded-xl px-1">
           <KipuLogo className="h-8" />
         </Link>

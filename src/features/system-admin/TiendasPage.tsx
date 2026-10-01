@@ -283,7 +283,7 @@ export default function TiendasPage() {
             alt=""
             width={456}
             height={362}
-            className="pointer-events-none absolute -top-6 -right-1 w-[54%] max-w-[260px] select-none"
+            className="pointer-events-none absolute top-0 -right-1 w-[54%] max-w-[260px] select-none"
           />
         </div>
 
