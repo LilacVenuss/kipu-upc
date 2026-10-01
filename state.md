@@ -74,6 +74,14 @@
 - Registro de usuarios: el usuario lo pidió (antes figuraba "auto-registro" como fuera de alcance). Todos los campos del registro son obligatorios, captcha incluido. Botones sin flecha. DNI 8 dígitos, celular 9 dígitos que empieza con 9 (solo números), correo con formato válido, RUC opcional de 11 dígitos, contraseña mínimo 6. Nombres y apellidos en campos separados. Fecha de nacimiento solo para cliente, edad mínima 18 (supuesto: compra a crédito). El dueño del negocio ingresará con su DNI.
 - Login: fondo `#DBF3E7` (color del mockup). Captcha es requisito de la profesora; hoy no bloquea el ingreso.
 
+## Checkpoint 2026-10-01
+
+- Todo con commit (último `616dbcf`), sin cambios pendientes. Sin push.
+- Rediseños hechos con mockups del usuario: bienvenida, login, registro (cliente/negocio + términos), inicio Admin Sistema (panel + postulaciones), inicio Admin Negocio (Hola, Registrar compra cuadrado, robot con etiqueta del rol, Por cobrar), inicio Cliente (Mi cuenta), compra con pasos de quipu.
+- Colores por rol: verde del login en todo; acento azul `#1D4ED8` (Admin Sistema), naranja `#C2410C` (Admin Negocio), morado `#5B21B6` (Cliente).
+- Ilustraciones: robots recortados de los mockups (`public/*-robot.webp`, `public/nudo-*.webp`). Las herramientas usadas (sharp, `@imgly/background-removal-node`, `puppeteer-core` para capturas headless con Edge) se instalaron en el scratchpad de la sesión, que es temporal: reinstalar con `npm i` si se necesitan.
+- Siguiente paso natural: lo listado en "Pendiente / por decidir".
+
 ## Pendiente / por decidir
 
 - Registro de cliente: conectar "Crear cuenta" al servicio (¿a qué tienda queda asociado el cliente?).
