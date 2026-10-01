@@ -40,7 +40,6 @@ function NegocioShell() {
     <RoleShell
       tabs={[
         { to: '/negocio', label: 'Inicio', icon: Home, end: true },
-        { to: '/negocio/compra/cliente', label: 'Compras', icon: ShoppingBag },
         { to: '/negocio/clientes', label: 'Clientes', icon: Users },
         { to: '/negocio/catalogo', label: 'Productos', icon: Package },
       ]}

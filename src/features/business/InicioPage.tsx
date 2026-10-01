@@ -1,10 +1,11 @@
-import { CalendarCheck, CalendarDays, ChevronRight, CircleAlert, ReceiptText, ShoppingBag, UserRound, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, CalendarDays, ChevronRight, CircleAlert, ReceiptText, ShoppingBag, type LucideIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { useSessionStore } from '@/app/stores/session'
 import type { Moneda, ProximoPago } from '@/models'
 import { useResumenNegocio } from '@/services/queries'
 import { InfoTip } from '@/shared/components/InfoTip'
+import { Avatar } from '@/shared/components/KipuLogo'
 import { Money } from '@/shared/components/Money'
 import { QueryView } from '@/shared/components/States'
 import { AppBar } from '@/shared/layouts/AppBar'
@@ -12,8 +13,6 @@ import { cn } from '@/shared/lib/cn'
 import { todayISO } from '@/shared/lib/format'
 import { Skeleton } from '@/shared/ui/Skeleton'
 
-/* Acento naranja del rol Admin Negocio (texto #C2410C sobre #FFEDD5 pasa AA) */
-const naranja = 'bg-[#FFEDD5] text-[#C2410C]'
 const menta = 'bg-kipu-mint-50 text-primary-strong'
 
 /* ---------- Fondo: malla de degradados (Aurora, estática) en crema, durazno, naranja y menta ---------- */
@@ -38,25 +37,40 @@ function Fondo() {
 
 function PorCobrar({ monto, moneda }: { monto: string; moneda: Moneda }) {
   return (
-    <div className="relative overflow-hidden rounded-[24px] bg-primary px-4 pt-3.5 pb-4 text-on-primary shadow-[0_12px_28px_rgb(22_224_133/0.35)]">
-      {/* Brillo suave para dar volumen sin competir con el dato */}
-      <div aria-hidden className="absolute -top-16 -right-10 size-44 rounded-full bg-white/30 blur-2xl" />
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#F4FEF9] to-[#E6FCF1] p-4 text-kipu-dark ring-1 ring-[#86EFAC] ring-inset',
+        'shadow-[0_12px_28px_rgb(22_224_133/0.18)] transition-[filter,box-shadow] duration-150',
+        // Respuesta al tocar y foco de teclado del enlace que cubre la tarjeta
+        'has-[>a:active]:shadow-[0_4px_12px_rgb(22_224_133/0.18)] has-[>a:active]:brightness-[0.97] has-[>a:focus-visible]:ring-2 has-[>a:focus-visible]:ring-kipu-dark',
+      )}
+    >
+      {/* Adorno del diseño: barras tenues de fondo (no representan datos) */}
+      <div aria-hidden className="absolute right-20 bottom-0 flex items-end gap-1.5">
+        {[22, 36, 52, 66].map((h) => (
+          <span key={h} style={{ height: h }} className="w-4 rounded-t-md bg-gradient-to-b from-[#9CF2CB] to-[#9CF2CB]/10" />
+        ))}
+      </div>
       {/* Toda la tarjeta lleva a Cuentas por cobrar; la ayuda (i) queda por encima */}
-      <Link to="/negocio/cobros" aria-label="Ver cuentas por cobrar" className="absolute inset-0 z-10 rounded-[24px]" />
-      <div className="relative flex items-center gap-2">
-        <ReceiptText className="size-5" strokeWidth={1.75} aria-hidden />
-        <span className="text-[15px] font-semibold">Por cobrar</span>
-        <span className="relative z-20 [&_button]:text-on-primary/80 [&_button:hover]:text-on-primary">
+      <Link to="/negocio/cobros" aria-label="Ver cuentas por cobrar" className="absolute inset-0 z-10 rounded-[24px] outline-none" />
+      <div className="relative flex items-center gap-2.5">
+        <span className="flex size-9 items-center justify-center rounded-xl bg-white/80 shadow-sm" aria-hidden>
+          <ReceiptText className="size-5" strokeWidth={1.75} />
+        </span>
+        <span className="text-[18px] font-semibold">Por cobrar</span>
+        <span className="relative z-20 [&_button]:text-kipu-dark/70 [&_button:hover]:text-kipu-dark">
           <InfoTip label="Por cobrar" text="Suma de lo que te deben todos tus clientes: capital, interés y mora." />
         </span>
-        <ChevronRight className="ml-auto size-5 text-on-primary/70" strokeWidth={2.25} aria-hidden />
       </div>
-      <div className="relative mt-2">
+      <div className="relative mt-3 flex items-end justify-between gap-3">
         <div className="min-w-0">
           {/* Cifra principal: dígitos proporcionales (no tabulares) a tamaño grande */}
-          <Money value={monto} moneda={moneda} size="xl" className="block text-[32px] leading-none font-extrabold tracking-tight [font-variant-numeric:normal]" />
-          <p className="mt-1.5 text-[13px] font-medium text-on-primary/80">Total pendiente de cobro</p>
+          <Money value={monto} moneda={moneda} size="xl" className="block text-[42px] leading-none font-extrabold tracking-tight [font-variant-numeric:normal]" />
+          <p className="mt-1.5 text-[15px] font-medium text-kipu-dark/80">Total pendiente de cobro</p>
         </div>
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-kipu-dark text-white" aria-hidden>
+          <ChevronRight className="size-5.5" strokeWidth={2.5} />
+        </span>
       </div>
     </div>
   )
@@ -71,7 +85,7 @@ function Indicador({ to, icon: Icon, tono, titulo, valor, unidad }: { to?: strin
         <Icon className="size-6" strokeWidth={2} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold text-text">{titulo}</span>
+        <span className="block text-[15px] font-semibold whitespace-nowrap text-text">{titulo}</span>
         <span className="num block text-[30px] leading-tight font-extrabold text-kipu-dark">{valor}</span>
         <span className="block text-sm text-muted">{unidad}</span>
       </span>
@@ -97,15 +111,6 @@ function vence(fecha: string) {
   return `Vence en ${dias} días`
 }
 
-function iniciales(nombre: string) {
-  return nombre
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]!.toUpperCase())
-    .join('')
-}
-
 function ProximosPagos({ pagos, moneda }: { pagos: ProximoPago[]; moneda: Moneda }) {
   return (
     <section aria-labelledby="proximos-pagos" className="rounded-[24px] bg-white p-4 shadow-[0_10px_30px_rgb(6_78_59/0.07)]">
@@ -123,15 +128,10 @@ function ProximosPagos({ pagos, moneda }: { pagos: ProximoPago[]; moneda: Moneda
         <p className="mt-3 rounded-2xl bg-surface-soft px-4 py-5 text-center text-sm text-muted">No hay pagos por vencer</p>
       ) : (
         <ul className="mt-3 divide-y divide-line overflow-hidden rounded-2xl ring-1 ring-line">
-          {pagos.slice(0, 3).map((p, i) => (
+          {pagos.slice(0, 3).map((p) => (
             <li key={p.clienteId}>
               <Link to={`/negocio/cobros/${p.clienteId}`} className="pressable flex items-center gap-3 px-3.5 py-3">
-                <span
-                  aria-hidden
-                  className={cn('flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-bold', i % 2 === 0 ? 'bg-kipu-mint-50 text-kipu-dark' : naranja)}
-                >
-                  {iniciales(p.cliente)}
-                </span>
+                <Avatar name={p.cliente} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-semibold text-text">{p.cliente}</span>
                   <span className="block text-sm text-muted">{vence(p.fecha)}</span>
@@ -163,22 +163,45 @@ export default function InicioPage() {
       <div className="relative px-4 pt-[env(safe-area-inset-top)] pb-6">
         <AppBar transparente />
 
-        {/* Saludo con el robot Kipu */}
-        <div className="relative h-[176px]">
-          <div className="relative z-10 max-w-[48%] pt-5">
-            <h1 className="text-[40px] leading-none font-extrabold tracking-tight text-[#0F2A22]">Hola</h1>
-            <p className="mt-1.5 truncate text-lg font-medium text-text/85">{nombre}</p>
-            <span className={cn('mt-2.5 inline-flex h-8 max-w-full items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold', naranja)}>
-              <UserRound className="size-4 shrink-0" strokeWidth={2.25} fill="currentColor" aria-hidden />
-              <span className="truncate">Administrador del Negocio</span>
-            </span>
+        {/* Saludo, acción principal y robot Kipu */}
+        <div className="relative pb-4">
+          <div className="relative z-10 max-w-[56%] pt-4">
+            <h1 className="text-[58px] leading-none font-extrabold tracking-tight text-[#0F2A22]">Hola</h1>
+            <p className="mt-1 truncate text-[25px] font-medium text-text">{nombre}</p>
           </div>
+
+          <Link
+            to="/negocio/compra/cliente"
+            className={cn(
+              'pressable relative z-10 mt-4 flex aspect-[1/0.97] w-[47%] max-w-[200px] flex-col justify-between gap-3 rounded-[24px] bg-gradient-to-br from-[#88F3C3] to-[#25D193] p-3.5 text-kipu-dark ring-1 ring-white/50 ring-inset',
+              'shadow-[0_14px_30px_rgb(37_209_147/0.35)] transition-[transform,box-shadow,filter] duration-150 active:shadow-[0_4px_12px_rgb(22_224_133/0.25)] active:brightness-[0.97]',
+              'outline-none focus-visible:ring-2 focus-visible:ring-kipu-dark focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
+            )}
+          >
+            {/* Onda clara decorativa */}
+            <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[24px]">
+              <span className="absolute -right-10 -bottom-12 h-28 w-40 rounded-[50%] bg-white/30" />
+            </span>
+            <span className="relative flex items-start justify-between">
+              <span className="flex size-13 items-center justify-center rounded-2xl bg-white/85 shadow-sm" aria-hidden>
+                <ShoppingBag className="size-6.5" strokeWidth={2} />
+              </span>
+              <span className="flex size-11 items-center justify-center rounded-full bg-kipu-dark text-white" aria-hidden>
+                <ChevronRight className="size-5" strokeWidth={2.5} />
+              </span>
+            </span>
+            <span className="relative">
+              <span className="block text-[26px] leading-[1.02] font-extrabold tracking-tight">Registrar compra</span>
+              <span className="mt-1 block text-[16px] leading-snug font-medium text-[#0B5E3C]">Nueva compra al crédito</span>
+            </span>
+          </Link>
+
           <img
             src="/negocio-robot.webp"
             alt=""
-            width={584}
-            height={313}
-            className="pointer-events-none absolute -right-2 -bottom-3 w-[66%] max-w-[330px] select-none"
+            width={493}
+            height={654}
+            className="pointer-events-none absolute -right-3 -bottom-3 h-[290px] w-auto max-w-[56%] object-contain object-right-bottom select-none"
           />
         </div>
 
@@ -202,15 +225,6 @@ export default function InicioPage() {
                 <Indicador to="/negocio/cobros" icon={CircleAlert} tono="bg-danger-soft text-danger" titulo="En mora" valor={r.clientesEnMora} unidad={r.clientesEnMora === 1 ? 'cliente' : 'clientes'} />
                 <Indicador icon={CalendarCheck} tono={menta} titulo="Hoy" valor={r.comprasHoy} unidad={r.comprasHoy === 1 ? 'compra' : 'compras'} />
               </div>
-
-              <Link
-                to="/negocio/compra/cliente"
-                className="pressable flex h-14 items-center gap-3 rounded-full bg-primary px-6 text-lg font-semibold text-on-primary shadow-[0_6px_16px_rgb(22_224_133/0.28)]"
-              >
-                <ShoppingBag className="size-6 shrink-0" strokeWidth={2} aria-hidden />
-                <span className="flex-1 text-center">Registrar compra</span>
-                <ChevronRight className="size-6 shrink-0" strokeWidth={2.25} aria-hidden />
-              </Link>
 
               <ProximosPagos pagos={r.proximosPagos} moneda={r.moneda} />
             </div>
