@@ -196,13 +196,15 @@ export default function InicioPage() {
             </span>
           </Link>
 
-          <img
-            src="/negocio-robot.webp"
-            alt=""
-            width={493}
-            height={654}
-            className="pointer-events-none absolute -right-3 -bottom-3 h-[290px] w-auto max-w-[56%] object-contain object-right-bottom select-none"
-          />
+          {/* Rol, en naranja (#C2410C pasa AA sobre el fondo claro), justo encima del robot */}
+          {/* Robot con la etiqueta encima, en una sola columna para que nunca se crucen */}
+          <div className="pointer-events-none absolute -right-3 -bottom-3 flex w-[56%] flex-col items-end gap-2">
+            {/* Etiqueta del rol (texto informativo, no es un botón) */}
+            <p className="mr-3 rounded-full bg-[#FFEDD5] px-3.5 py-1.5 text-[14px] font-bold whitespace-nowrap text-[#C2410C] shadow-[0_6px_14px_rgb(194_65_12/0.15)] ring-1 ring-[#FED7AA] ring-inset">
+              Administrador de negocio
+            </p>
+            <img src="/negocio-robot.webp" alt="" width={493} height={654} className="h-auto max-h-[290px] w-full object-contain object-right-bottom select-none" />
+          </div>
         </div>
 
         <QueryView
