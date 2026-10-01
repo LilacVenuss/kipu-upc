@@ -67,6 +67,7 @@ export default function DetalleClientePage() {
                 <div className="mt-5">
                   <Button
                     icon={ShoppingBag}
+                    disabled={c.estado === 'EN_MORA'}
                     onClick={() => {
                       setCliente(c)
                       navigate('/negocio/compra/items')
@@ -74,6 +75,7 @@ export default function DetalleClientePage() {
                   >
                     Registrar compra
                   </Button>
+                  {c.estado === 'EN_MORA' && <p className="mt-2 text-center text-sm text-danger">Tiene una deuda vencida: debe pagarla antes de comprar.</p>}
                 </div>
               </Card>
 

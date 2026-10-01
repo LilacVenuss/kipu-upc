@@ -8,8 +8,8 @@ export interface MockUsuario {
   password: string
   nombre: string
   rol: Rol
+  /** Solo ADMIN_NEGOCIO. El CLIENTE ve los registros de todas las tiendas con su DNI (`usuario`). */
   tiendaId?: string
-  clienteId?: string
 }
 
 export interface MockCargos {
@@ -53,7 +53,7 @@ export interface MockDb {
   postulaciones: MockPostulacion[]
 }
 
-export const DB_VERSION = 5
+export const DB_VERSION = 6
 
 function isoOffset(days: number): string {
   const d = new Date()
@@ -72,10 +72,12 @@ export function createSeed(): MockDb {
       { id: 'u-rosa', usuario: '41526374', password: 'kipu123', nombre: 'Rosa Huamán', rol: 'ADMIN_NEGOCIO', tiendaId: 't-1' },
       { id: 'u-estilo', usuario: '42635187', password: 'kipu123', nombre: 'Carla Mendoza', rol: 'ADMIN_NEGOCIO', tiendaId: 't-2' },
       { id: 'u-huerto', usuario: '43718296', password: 'kipu123', nombre: 'Pedro Salas', rol: 'ADMIN_NEGOCIO', tiendaId: 't-3' },
-      { id: 'u-c1', usuario: '45678912', password: 'kipu123', nombre: 'Juan Pérez', rol: 'CLIENTE', tiendaId: 't-1', clienteId: 'c-1' },
-      { id: 'u-c2', usuario: '70123456', password: 'kipu123', nombre: 'María Quispe', rol: 'CLIENTE', tiendaId: 't-1', clienteId: 'c-2' },
-      { id: 'u-c3', usuario: '41234567', password: 'kipu123', nombre: 'Luis Ramos', rol: 'CLIENTE', tiendaId: 't-1', clienteId: 'c-3' },
-      { id: 'u-c4', usuario: '46789123', password: 'kipu123', nombre: 'Ana Torres', rol: 'CLIENTE', tiendaId: 't-2', clienteId: 'c-4' },
+      { id: 'u-c1', usuario: '45678912', password: 'kipu123', nombre: 'Juan Pérez', rol: 'CLIENTE' },
+      { id: 'u-c2', usuario: '70123456', password: 'kipu123', nombre: 'María Quispe', rol: 'CLIENTE' },
+      { id: 'u-c3', usuario: '41234567', password: 'kipu123', nombre: 'Luis Ramos', rol: 'CLIENTE' },
+      { id: 'u-c4', usuario: '46789123', password: 'kipu123', nombre: 'Ana Torres', rol: 'CLIENTE' },
+      // Rosa también es cliente (de la Peluquería Estilo): al ingresar elige el rol
+      { id: 'u-c5', usuario: '41526374', password: 'kipu123', nombre: 'Rosa Huamán', rol: 'CLIENTE' },
     ],
     tiendas: [
       { id: 't-1', nombre: 'Bodega Doña Rosa', rubro: 'Bodega', ruc: '10456789123', correo: 'rosa.huaman@correo.com', ciudad: 'Lima', distrito: 'Los Olivos', direccion: 'Jr. Los Olivos 245', telefono: '987654321', estado: 'ACTIVA', adminUsuario: '41526374' },
@@ -115,6 +117,17 @@ export function createSeed(): MockDb {
         condiciones: { moneda: 'PEN', tipoTasa: 'EFECTIVA', periodoTasa: 'ANUAL', tasa: '20.0000000', tasaMoratoria: '3.0000000', limiteCredito: '400.00', maxMeses: 4, diaCorte: 15, diaPago: 25 },
         cargos: sinCargos,
       },
+      // Juan Pérez también le debe a la Peluquería Estilo
+      {
+        tiendaId: 't-2', id: 'c-5', nombre: 'Juan Pérez', nombres: 'Juan', apellidos: 'Pérez', fechaNacimiento: '1988-03-14', documento: '45678912', telefono: '912345678',
+        condiciones: { moneda: 'PEN', tipoTasa: 'EFECTIVA', periodoTasa: 'ANUAL', tasa: '20.0000000', tasaMoratoria: '3.0000000', limiteCredito: '300.00', maxMeses: 4, diaCorte: 15, diaPago: 25 },
+        cargos: sinCargos,
+      },
+      {
+        tiendaId: 't-2', id: 'c-6', nombre: 'Rosa Huamán', nombres: 'Rosa', apellidos: 'Huamán', fechaNacimiento: '1975-09-08', documento: '41526374', telefono: '987654321',
+        condiciones: { moneda: 'PEN', tipoTasa: 'EFECTIVA', periodoTasa: 'ANUAL', tasa: '20.0000000', tasaMoratoria: '3.0000000', limiteCredito: '250.00', maxMeses: 4, diaCorte: 15, diaPago: 25 },
+        cargos: sinCargos,
+      },
     ],
     compras: [
       {
@@ -144,6 +157,18 @@ export function createSeed(): MockDb {
           { numero: 2, fechaVencimiento: isoOffset(54), cuota: '83.46', interes: '3.59', amortizacion: '79.87', saldo: '79.86' },
           { numero: 3, fechaVencimiento: isoOffset(84), cuota: '83.45', interes: '3.59', amortizacion: '79.86', saldo: '0.00' },
         ],
+      },
+      {
+        tiendaId: 't-2', id: 'k-4', clienteId: 'c-5', fecha: isoOffset(-5), moneda: 'PEN', modalidad: 'AL_CORTE', estado: 'VIGENTE',
+        items: [{ itemId: 'i-8', nombre: 'Corte de cabello', tipo: 'SERVICIO', cantidad: 1, precioCredito: '28.00', subtotal: '28.00' }],
+        total: '28.00', fechaCorte: isoOffset(10), fechaPago: isoOffset(20), periodoGracia: 15, cuota: '28.00', cuotasPagadas: 0,
+        cronograma: [{ numero: 1, fechaVencimiento: isoOffset(20), cuota: '28.00', interes: '0.00', amortizacion: '28.00', saldo: '0.00' }],
+      },
+      {
+        tiendaId: 't-2', id: 'k-5', clienteId: 'c-6', fecha: isoOffset(-3), moneda: 'PEN', modalidad: 'AL_CORTE', estado: 'VIGENTE',
+        items: [{ itemId: 'i-10', nombre: 'Shampoo reparador', tipo: 'PRODUCTO', cantidad: 2, precioCredito: '18.00', subtotal: '36.00' }],
+        total: '36.00', fechaCorte: isoOffset(12), fechaPago: isoOffset(22), periodoGracia: 15, cuota: '36.00', cuotasPagadas: 0,
+        cronograma: [{ numero: 1, fechaVencimiento: isoOffset(22), cuota: '36.00', interes: '0.00', amortizacion: '36.00', saldo: '0.00' }],
       },
     ],
     pagos: [],

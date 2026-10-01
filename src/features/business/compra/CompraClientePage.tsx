@@ -56,16 +56,20 @@ export default function CompraClientePage() {
             <ul className="space-y-3" role="radiogroup" aria-label="Cliente">
               {clientes.map((c, i) => {
                 const sel = cliente?.id === c.id
+                // Con deuda vencida no puede comprar hasta pagarla
+                const enMora = c.estado === 'EN_MORA'
                 return (
                   <li key={c.id} className="rise" style={{ '--i': i } as React.CSSProperties}>
                     <button
                       type="button"
                       role="radio"
                       aria-checked={sel}
+                      disabled={enMora}
                       onClick={() => setCliente(c)}
                       className={cn(
-                        'pressable flex w-full items-center gap-3.5 rounded-card bg-surface p-4 text-left shadow-card ring-inset',
+                        'pressable flex w-full items-center gap-3.5 rounded-card bg-surface p-4 text-left shadow-card ring-inset disabled:pointer-events-none',
                         sel ? 'ring-2 ring-primary-strong' : 'ring-1 ring-transparent',
+                        enMora && 'opacity-70',
                       )}
                     >
                       {sel ? (
@@ -78,13 +82,17 @@ export default function CompraClientePage() {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                           <span className="min-w-0 truncate text-[17px] font-semibold">{c.nombre}</span>
-                          {c.estado === 'EN_MORA' && <StatusChip estado="EN_MORA" />}
+                          {enMora && <StatusChip estado="EN_MORA" />}
                         </span>
-                        <span className="block text-[15px] whitespace-nowrap text-muted">
-                          Disponible <Money value={c.creditoDisponible} moneda={c.condiciones.moneda} className="text-[15px] font-semibold text-text" />
-                        </span>
+                        {enMora ? (
+                          <span className="block text-[15px] text-danger">Debe pagar su deuda vencida para comprar</span>
+                        ) : (
+                          <span className="block text-[15px] whitespace-nowrap text-muted">
+                            Disponible <Money value={c.creditoDisponible} moneda={c.condiciones.moneda} className="text-[15px] font-semibold text-text" />
+                          </span>
+                        )}
                       </span>
-                      <ChevronRight className="size-5 shrink-0 text-muted" strokeWidth={2} aria-hidden />
+                      {!enMora && <ChevronRight className="size-5 shrink-0 text-muted" strokeWidth={2} aria-hidden />}
                     </button>
                   </li>
                 )

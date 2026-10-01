@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-01 (commit `cc6133f`).
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-01 (cambios sin commit: cuentas de cliente por DNI).
 
 ## Contexto
 
@@ -14,7 +14,7 @@
 - Vite 8 + React 19 + TypeScript + Tailwind v4 + React Router 7 + TanStack Query + Zustand + React Hook Form + Zod 4 + lucide-react + decimal.js + tailwind-merge.
 - `npm run dev` (puerto 5173, abrir `http://localhost:5173`, no 127.0.0.1) · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build`.
 - Datos: capa de servicios con contratos (`src/services/contracts`) e implementación **mock** persistida en `localStorage` (`kipu-mock-db`). Para reiniciar datos: `localStorage.removeItem('kipu-mock-db')`.
-- Cuentas de prueba (contraseña `kipu123`, se ingresa con DNI): `10203040` (Admin Sistema), `41526374` (Admin Negocio Rosa, Bodega Doña Rosa), `42635187` (Admin Negocio Carla, Peluquería Estilo), `45678912` (Cliente Juan Pérez). Tienda Frutería El Huerto (admin `43718296`) está dada de baja.
+- Cuentas de prueba (contraseña `kipu123`, se ingresa con DNI): `10203040` (Admin Sistema), `41526374` (Rosa: Admin Negocio de Bodega Doña Rosa **y** cliente de Peluquería Estilo → al ingresar elige rol), `42635187` (Admin Negocio Carla, Peluquería Estilo), `45678912` (Cliente Juan Pérez: debe en Bodega Doña Rosa (en mora) y en Peluquería Estilo). Tienda Frutería El Huerto (admin `43718296`) está dada de baja.
 
 ## Estructura clave
 
@@ -50,6 +50,7 @@
 | `b597c65` | Inicio Admin Negocio: etiqueta "Administrador de negocio" (texto informativo, no es botón ni diálogo): fondo `#FFEDD5`, borde `#FED7AA`, texto `#C2410C` 14px negrita; va en la misma columna que el robot, encima, así no se cruzan en ningún ancho |
 | `d895a03` | Registro de cliente y de negocio: tras el captcha, casilla obligatoria "He leído y acepto los Términos y Condiciones y la Política de Privacidad de Kipu." con nota pequeña de tratamiento de datos; cada enlace abre un panel (`Sheet`) con su texto. Componente `src/features/auth/AceptarTerminos.tsx` (textos del usuario), validación `terminos` en `registro-schemas.ts` |
 | `cc6133f` | Registrar compra con diseño de quipu: `QuipuStepper` rediseñado (cuerda trenzada y nudos recortados del mockup `public/nudo-activo.webp`/`nudo-pendiente.webp`; hechos y actual en verde, actual más grande con brillo, pendientes pálidos; tramo recorrido de la cuerda en verde). Paso Cliente: botón "Nuevo cliente" que abre el formulario de cliente y, al guardar, vuelve a la compra en Ítems con ese cliente elegido (`state.desdeCompra`); filas con chip En mora junto al nombre y flecha |
+| (sin commit) | **Cuentas de cliente por DNI** (regla del usuario): el cliente crea su cuenta en `/registro/cliente` ("Crear cuenta" ya guarda; aviso "Cuenta creada" → login). Un DNI tiene como máximo una cuenta por rol: puede ser admin de una tienda y cliente a la vez. La tienda registra al cliente con su DNI y condiciones, **sin contraseña** (se quitó "Acceso de consulta" del formulario); el mismo DNI puede estar en varias tiendas. Al ingresar como cliente ve todo lo que las tiendas registraron con su DNI: Mi cuenta muestra una tarjeta de deuda + disponible + datos por tienda (vacío: "Aún no tienes deudas"); Compras muestra la tienda en cada compra; Plan la incluye en el selector; Estado de cuenta muestra uno por tienda. Login: si el DNI y la contraseña coinciden con cuenta de negocio y de cliente, aparece "¿Cómo quieres ingresar?" (Como negocio / Como cliente; `ApiError` `ELEGIR_ROL`, `Credenciales.rol`). **Cliente en mora no puede comprar en esa tienda** hasta pagar: el mock rechaza (`CLIENTE_EN_MORA`), en Registrar compra su fila queda deshabilitada con "Debe pagar su deuda vencida para comprar" y en el detalle del cliente el botón "Registrar compra" se deshabilita. Modelo: `Sesion` sin `clienteId`; `ResumenCliente.cuentas`, `EstadoCuentaTienda`, `Compra.tienda` (solo en consultas del cliente), `RegistroClienteInput`; `ClienteInput` sin `passwordAcceso`. Mock `DB_VERSION = 6`. Prueba `src/services/mock/cuentas.test.ts`. Verificado con capturas headless |
 
 ## Decisiones tomadas
 
@@ -58,7 +59,9 @@
 - Encabezado `AppBar` en todas las pantallas con sesión (no en bienvenida ni login). "Cerrar sesión" salió del menú "Más".
 - Botones con carga: el texto no se mueve (spinner en el lugar del icono o superpuesto).
 - Montos y tasas como **string** (sin floats); tasas con ≥7 decimales, dinero con 2. El frontend **no calcula** finanzas: el mock usa valores ilustrativos (no es método francés).
-- Acceso del cliente: usuario = documento + contraseña definida al registrarlo (supuesto; confirmar con el profesor).
+- Acceso del cliente: se registra solo (`/registro/cliente`) con DNI + contraseña. Las tiendas lo registran con su DNI (sin contraseña) y él ve sus deudas en todas. Un DNI: una cuenta de cliente; puede además ser admin de tienda (al ingresar elige rol si ambas contraseñas coinciden).
+- Bloqueo de compras: solo si el cliente está **en mora** en esa tienda (cuota vencida sin pagar). Con deuda al día sigue comprando hasta su límite.
+- Registro de cliente guarda solo DNI, nombre y contraseña; correo, celular y fecha de nacimiento aún no se guardan (marcado `ponytail:` en el mock).
 - Admin Negocio: barra inferior solo con Inicio, Clientes y Productos (sin "Más" ni "Compras"); Cuentas por cobrar y Registrar compra se abren desde el inicio.
 - Modalidad de compra: solo se ofrecen las modalidades que permiten todos los ítems.
 - Tiendas: tarjeta "INACTIVAS / Dadas de baja" (no "Pausa"). Rubro con icono por tipo.
@@ -84,10 +87,9 @@
 
 ## Pendiente / por decidir
 
-- Registro de cliente: conectar "Crear cuenta" al servicio (¿a qué tienda queda asociado el cliente?).
 - Correos de postulación (aceptada / denegada): pendientes, marcados en `services/mock/index.ts`.
 - Hacer funcionales: captcha "No soy un robot" y "¿Olvidaste tu contraseña?".
-- Confirmar con el profesor: acceso del cliente, regla de modalidades mixtas, moneda de la tienda (catálogo muestra PEN fijo).
+- Confirmar con el profesor: regla de modalidades mixtas, moneda de la tienda (catálogo muestra PEN fijo).
 - Decisiones de backend (ver plan): endpoints, auth definitiva, cálculo financiero real, subida de imágenes, persistencia.
 - Mejora opcional: dividir el bundle por rol (Vite avisa >500 kB).
 

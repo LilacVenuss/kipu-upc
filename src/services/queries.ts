@@ -1,13 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useSessionStore } from '@/app/stores/session'
-import type { ClienteInput, CompraDraft, Credenciales, EstadoItem, EstadoTienda, ItemCatalogoInput, PostulacionInput, TiendaInput } from '@/models'
+import type { ClienteInput, CompraDraft, Credenciales, EstadoItem, EstadoTienda, ItemCatalogoInput, PostulacionInput, RegistroClienteInput, TiendaInput } from '@/models'
 import type { CatalogoFiltro } from './contracts'
 import { api } from './index'
 
-/** Las claves incluyen la tienda (o el cliente) de la sesión para aislar la cache. */
+/** Las claves incluyen la tienda (o el usuario) de la sesión para aislar la cache. */
 function useScope() {
   const s = useSessionStore((st) => st.sesion)
-  return s?.clienteId ?? s?.tiendaId ?? s?.rol ?? 'anon'
+  return s?.tiendaId ?? s?.usuarioId ?? 'anon'
 }
 
 export const keys = {
@@ -22,6 +22,9 @@ export const keys = {
 }
 
 /* ---------- Admin Sistema ---------- */
+
+/** Público: crear la cuenta de cliente. */
+export const useRegistrarCliente = () => useMutation({ mutationFn: (v: RegistroClienteInput) => api.auth.registrarCliente(v) })
 
 /** Público: enviar la solicitud de registro de negocio. */
 export const useEnviarPostulacion = () => useMutation({ mutationFn: (v: PostulacionInput) => api.postulaciones.enviar(v) })

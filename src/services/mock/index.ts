@@ -178,6 +178,16 @@ function planDe(c: MockCompra): PlanPagos {
   }
 }
 
+/** Registros del cliente de la sesión en todas las tiendas (se enlazan por su DNI). */
+function misRegistros(): MockCliente[] {
+  const s = requireSesion('CLIENTE')
+  const dni = db.usuarios.find((u) => u.id === s.usuarioId)?.usuario ?? notFound()
+  return db.clientes.filter((c) => c.documento === dni)
+}
+
+const nombreTienda = (tiendaId: string) => db.tiendas.find((t) => t.id === tiendaId)?.nombre ?? ''
+const conTienda = (c: MockCompra): Compra => ({ ...toCompra(c), tienda: nombreTienda(c.tiendaId) })
+
 function clienteDeTienda(id: string): MockCliente {
   const tiendaId = tiendaActual()
   return db.clientes.find((c) => c.id === id && c.tiendaId === tiendaId) ?? notFound()
@@ -247,6 +257,7 @@ function simulacionIlustrativa(cli: MockCliente, draft: CompraDraft): Simulacion
 }
 
 function validarDraft(cli: MockCliente, draft: CompraDraft) {
+  if (desglose(cli).diasMora > 0) throw new ApiError('CLIENTE_EN_MORA', 'El cliente tiene una deuda vencida: debe pagarla antes de comprar')
   if (draft.items.length === 0) throw new ApiError('SIN_ITEMS', 'Agrega al menos un ítem')
   const total = sumMoney(draft.items.map((i) => i.subtotal))
   if (gtMoney(total, toCliente(cli).creditoDisponible)) {
@@ -265,8 +276,9 @@ function sinPassword(p: MockPostulacion): Postulacion {
   return copia as Postulacion
 }
 
-function assertUsuarioLibre(usuario: string, exceptoId?: string) {
-  if (db.usuarios.some((u) => u.usuario === usuario && u.id !== exceptoId)) {
+/** Un DNI tiene como máximo una cuenta por rol (puede ser admin de una tienda y cliente a la vez). */
+function assertUsuarioLibre(usuario: string, rol: Sesion['rol'], exceptoId?: string) {
+  if (db.usuarios.some((u) => u.usuario === usuario && u.rol === rol && u.id !== exceptoId)) {
     throw new ApiError('USUARIO_EXISTE', 'DNI ya registrado', { usuario: 'DNI ya registrado' })
   }
 }
@@ -275,15 +287,26 @@ function assertUsuarioLibre(usuario: string, exceptoId?: string) {
 
 export const mockApi: Api = {
   auth: {
-    async login({ usuario, password }) {
+    async login({ usuario, password, rol }) {
       await delay(450)
-      const u = db.usuarios.find((x) => x.usuario === usuario.trim() && x.password === password)
+      const cuentas = db.usuarios.filter((x) => x.usuario === usuario.trim() && x.password === password && (!rol || x.rol === rol))
+      if (cuentas.length > 1) throw new ApiError('ELEGIR_ROL', '¿Cómo quieres ingresar?')
+      const u = cuentas[0]
       if (!u) throw new ApiError('CREDENCIALES', 'Usuario o contraseña incorrectos')
       if (u.tiendaId) {
         const t = db.tiendas.find((x) => x.id === u.tiendaId)
         if (t?.estado === 'INACTIVA') throw new ApiError('TIENDA_INACTIVA', 'La tienda está dada de baja')
       }
-      return { usuarioId: u.id, nombre: u.nombre, rol: u.rol, tiendaId: u.tiendaId, clienteId: u.clienteId, token: `mock-${u.id}` }
+      return { usuarioId: u.id, nombre: u.nombre, rol: u.rol, tiendaId: u.tiendaId, token: `mock-${u.id}` }
+    },
+    async registrarCliente({ dni, nombres, apellidos, password }) {
+      await delay(500)
+      if (db.usuarios.some((u) => u.usuario === dni && u.rol === 'CLIENTE')) {
+        throw new ApiError('DNI_REGISTRADO', 'DNI ya registrado', { dni: 'Este DNI ya tiene una cuenta de cliente' })
+      }
+      // ponytail: correo, celular y fecha de nacimiento no se guardan (cada tienda registra los datos del cliente que usa); guardarlos cuando haya backend
+      db.usuarios.push({ id: nextId('u'), usuario: dni, password, nombre: `${nombres} ${apellidos}`, rol: 'CLIENTE' })
+      save()
     },
     async logout() {
       await delay(100)
@@ -294,7 +317,8 @@ export const mockApi: Api = {
     async enviar(input) {
       await delay(500)
       const dni = input.dni.trim()
-      if (db.usuarios.some((u) => u.usuario === dni)) throw new ApiError('DNI_REGISTRADO', 'DNI ya registrado', { dni: 'Este DNI ya tiene una cuenta' })
+      if (db.usuarios.some((u) => u.usuario === dni && u.rol === 'ADMIN_NEGOCIO'))
+        throw new ApiError('DNI_REGISTRADO', 'DNI ya registrado', { dni: 'Este DNI ya administra una tienda' })
       if (db.postulaciones.some((p) => p.dni === dni))
         throw new ApiError('SOLICITUD_PENDIENTE', 'Ya hay una solicitud en revisión', { dni: 'Ya hay una solicitud en revisión con este DNI' })
       const { nombres, apellidos, correo, celular, negocio, ruc, rubro, ciudad, distrito, direccion, password } = input
@@ -320,7 +344,7 @@ export const mockApi: Api = {
       requireSesion('ADMIN_SISTEMA')
       await delay(500)
       const p = db.postulaciones.find((x) => x.id === id) ?? notFound()
-      assertUsuarioLibre(p.dni)
+      assertUsuarioLibre(p.dni, 'ADMIN_NEGOCIO')
       const tienda: Tienda = {
         id: nextId('t'),
         nombre: p.negocio,
@@ -366,7 +390,7 @@ export const mockApi: Api = {
     async create(input, cred) {
       requireSesion('ADMIN_SISTEMA')
       await delay(500)
-      assertUsuarioLibre(cred.usuario)
+      assertUsuarioLibre(cred.usuario, 'ADMIN_NEGOCIO')
       const tienda = { ...input, id: nextId('t'), estado: 'ACTIVA' as const, adminUsuario: cred.usuario }
       db.tiendas.push(tienda)
       db.usuarios.push({ id: nextId('u'), usuario: cred.usuario, password: cred.password, nombre: input.nombre, rol: 'ADMIN_NEGOCIO', tiendaId: tienda.id })
@@ -394,7 +418,7 @@ export const mockApi: Api = {
       await delay(400)
       const t = db.tiendas.find((x) => x.id === id) ?? notFound()
       const u = db.usuarios.find((x) => x.rol === 'ADMIN_NEGOCIO' && x.tiendaId === id)
-      assertUsuarioLibre(cred.usuario, u?.id)
+      assertUsuarioLibre(cred.usuario, 'ADMIN_NEGOCIO', u?.id)
       if (u) Object.assign(u, { usuario: cred.usuario, password: cred.password })
       else db.usuarios.push({ id: nextId('u'), usuario: cred.usuario, password: cred.password, nombre: t.nombre, rol: 'ADMIN_NEGOCIO', tiendaId: id })
       t.adminUsuario = cred.usuario
@@ -473,26 +497,22 @@ export const mockApi: Api = {
       await delay()
       return toCliente(clienteDeTienda(id))
     },
-    async create({ passwordAcceso, ...input }) {
+    /** Registro del cliente en esta tienda. No crea su acceso: el cliente se registra por su cuenta con el mismo DNI. */
+    async create(input) {
       const tiendaId = tiendaActual()
       await delay(450)
       if (db.clientes.some((c) => c.tiendaId === tiendaId && c.documento === input.documento)) {
         throw new ApiError('DOCUMENTO_EXISTE', 'Documento ya registrado', { documento: 'Documento ya registrado' })
       }
-      assertUsuarioLibre(input.documento)
-      const nombre = `${input.nombres} ${input.apellidos}`
-      const cli: MockCliente = { ...input, nombre, id: nextId('c'), tiendaId, cargos: { mora: '0.00', diasMora: 0 } }
+      const cli: MockCliente = { ...input, nombre: `${input.nombres} ${input.apellidos}`, id: nextId('c'), tiendaId, cargos: { mora: '0.00', diasMora: 0 } }
       db.clientes.push(cli)
-      db.usuarios.push({ id: nextId('u'), usuario: input.documento, password: passwordAcceso ?? input.documento, nombre, rol: 'CLIENTE', tiendaId, clienteId: cli.id })
       save()
       return toCliente(cli)
     },
-    async update(id, { passwordAcceso: _p, ...input }) {
+    async update(id, input) {
       await delay(400)
       const cli = clienteDeTienda(id)
       Object.assign(cli, input, { nombre: `${input.nombres} ${input.apellidos}` })
-      const u = db.usuarios.find((x) => x.clienteId === cli.id)
-      if (u) u.nombre = cli.nombre
       save()
       return toCliente(cli)
     },
@@ -550,7 +570,7 @@ export const mockApi: Api = {
       const s = requireSesion()
       await delay()
       const c = db.compras.find((x) => x.id === compraId) ?? notFound()
-      const permitido = s.rol === 'ADMIN_NEGOCIO' ? c.tiendaId === s.tiendaId : s.rol === 'CLIENTE' && c.clienteId === s.clienteId
+      const permitido = s.rol === 'ADMIN_NEGOCIO' ? c.tiendaId === s.tiendaId : s.rol === 'CLIENTE' && misRegistros().some((r) => r.id === c.clienteId)
       if (!permitido) notFound()
       return planDe(c)
     },
@@ -657,41 +677,47 @@ export const mockApi: Api = {
 
   miCuenta: {
     async resumen() {
-      const s = requireSesion('CLIENTE')
+      const registros = misRegistros()
       await delay()
-      const cli = db.clientes.find((c) => c.id === s.clienteId) ?? notFound()
-      const t = db.tiendas.find((x) => x.id === cli.tiendaId)!
-      const proximo = comprasVigentes(cli.id)
-        .flatMap((c) => cuotasConEstado(c))
-        .filter((q) => q.estado !== 'PAGADA')
-        .map((q) => q.fechaVencimiento)
-        .sort()[0]
       return {
-        cliente: toCliente(cli),
-        tienda: { nombre: t.nombre, rubro: t.rubro, direccion: t.direccion, distrito: t.distrito, ciudad: t.ciudad, telefono: t.telefono },
-        proximoPago: proximo,
+        cuentas: registros.map((cli) => {
+          const t = db.tiendas.find((x) => x.id === cli.tiendaId)!
+          const proximo = comprasVigentes(cli.id)
+            .flatMap((c) => cuotasConEstado(c))
+            .filter((q) => q.estado !== 'PAGADA')
+            .map((q) => q.fechaVencimiento)
+            .sort()[0]
+          return {
+            cliente: toCliente(cli),
+            tienda: { nombre: t.nombre, rubro: t.rubro, direccion: t.direccion, distrito: t.distrito, ciudad: t.ciudad, telefono: t.telefono },
+            proximoPago: proximo,
+          }
+        }),
       }
     },
     async compras() {
-      const s = requireSesion('CLIENTE')
+      const ids = misRegistros().map((c) => c.id)
       await delay()
       return db.compras
-        .filter((c) => c.clienteId === s.clienteId)
+        .filter((c) => ids.includes(c.clienteId))
         .sort((a, b) => b.fecha.localeCompare(a.fecha))
-        .map(toCompra)
+        .map(conTienda)
     },
     async planes() {
-      const s = requireSesion('CLIENTE')
+      const ids = misRegistros().map((c) => c.id)
       await delay()
       return db.compras
-        .filter((c) => c.clienteId === s.clienteId && c.modalidad === 'EN_MESES')
+        .filter((c) => ids.includes(c.clienteId) && c.modalidad === 'EN_MESES')
         .sort((a, b) => b.fecha.localeCompare(a.fecha))
-        .map(planDe)
+        .map((c) => {
+          const plan = planDe(c)
+          return { ...plan, compra: { ...plan.compra, tienda: nombreTienda(c.tiendaId) } }
+        })
     },
     async estadoCuenta() {
-      const s = requireSesion('CLIENTE')
+      const registros = misRegistros()
       await delay()
-      return estadoCuenta(db.clientes.find((c) => c.id === s.clienteId) ?? notFound())
+      return registros.map((cli) => ({ ...estadoCuenta(cli), tienda: nombreTienda(cli.tiendaId) }))
     },
   },
 }

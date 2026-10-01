@@ -1,10 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { UserRound } from 'lucide-react'
-import { useState } from 'react'
+import { Store, UserRound } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
 import { homeFor, useSessionStore } from '@/app/stores/session'
+import type { Rol } from '@/models'
+import { ApiError } from '@/models'
 import { api } from '@/services'
 import { KipuLogo } from '@/shared/components/KipuLogo'
 import { requerido } from '@/shared/lib/forms'
@@ -20,8 +22,9 @@ type Values = z.infer<typeof schema>
 
 const demo = [
   ['Admin sistema', '10203040'],
-  ['Admin negocio', '41526374'],
+  ['Admin negocio', '42635187'],
   ['Cliente', '45678912'],
+  ['Negocio y cliente', '41526374'],
 ] as const
 
 export default function LoginPage() {
@@ -29,22 +32,43 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [error, setError] = useState<string | null>(null)
+  // El DNI tiene cuenta de negocio y de cliente con la misma contraseña: elige con cuál entrar
+  const [elegirRol, setElegirRol] = useState(false)
+  const [entrando, setEntrando] = useState<Rol | null>(null)
   // Captcha solo visual por ahora (requisito del curso); se hará funcional más adelante
   const [noRobot, setNoRobot] = useState(false)
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { usuario: '', password: '' } })
   const { errors, isSubmitting } = form.formState
 
-  const onSubmit = form.handleSubmit(async (v) => {
+  // Si cambia el DNI o la contraseña, se vuelve a preguntar al ingresar
+  useEffect(() => {
+    const sub = form.watch(() => setElegirRol(false))
+    return () => sub.unsubscribe()
+  }, [form])
+
+  async function ingresar(v: Values, rol?: Rol) {
     setError(null)
     try {
-      const s = await api.auth.login(v)
+      const s = await api.auth.login({ ...v, rol })
       setSesion(s)
       const from = (location.state as { from?: string } | null)?.from
       navigate(from && from.startsWith(homeFor(s.rol).split('/').slice(0, 2).join('/')) ? from : homeFor(s.rol), { replace: true })
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo ingresar')
+      if (e instanceof ApiError && e.code === 'ELEGIR_ROL') setElegirRol(true)
+      else setError(e instanceof Error ? e.message : 'No se pudo ingresar')
     }
+  }
+
+  const onSubmit = form.handleSubmit((v) => {
+    setElegirRol(false)
+    return ingresar(v)
   })
+
+  async function ingresarComo(rol: Rol) {
+    setEntrando(rol)
+    await ingresar(form.getValues(), rol)
+    setEntrando(null)
+  }
 
   return (
     <AuthLayout
@@ -105,9 +129,23 @@ export default function LoginPage() {
           </p>
         )}
 
-        <Button type="submit" loading={isSubmitting} className="h-14 text-lg">
-          Ingresar
-        </Button>
+        {elegirRol ? (
+          <div role="group" aria-labelledby="elegir-rol" className="space-y-3 rounded-2xl bg-kipu-mint-50 p-4">
+            <p id="elegir-rol" className="text-[15px] font-semibold text-text">
+              Tienes cuenta de negocio y de cliente. ¿Cómo quieres ingresar?
+            </p>
+            <Button type="button" icon={Store} loading={entrando === 'ADMIN_NEGOCIO'} disabled={!!entrando} onClick={() => ingresarComo('ADMIN_NEGOCIO')}>
+              Como negocio
+            </Button>
+            <Button type="button" icon={UserRound} variant="secondary" loading={entrando === 'CLIENTE'} disabled={!!entrando} onClick={() => ingresarComo('CLIENTE')}>
+              Como cliente
+            </Button>
+          </div>
+        ) : (
+          <Button type="submit" loading={isSubmitting} className="h-14 text-lg">
+            Ingresar
+          </Button>
+        )}
       </form>
 
       <div className="mt-6 flex items-center gap-3 text-[15px]">

@@ -15,6 +15,7 @@ import type {
   CuentaPorCobrar,
   DesgloseDeuda,
   EstadoCuenta,
+  EstadoCuentaTienda,
   EstadoItem,
   EstadoTienda,
   ItemCatalogo,
@@ -24,6 +25,7 @@ import type {
   Pago,
   PagoPreview,
   PlanPagos,
+  RegistroClienteInput,
   ResumenCliente,
   ResumenNegocio,
   Sesion,
@@ -35,7 +37,10 @@ import type {
 export type { CatalogoFiltro }
 
 export interface AuthService {
+  /** Falla con código ELEGIR_ROL si el DNI tiene cuenta de negocio y de cliente con esa contraseña y no se indicó `rol`. */
   login(credenciales: Credenciales): Promise<Sesion>
+  /** Público. Un DNI solo puede tener una cuenta de cliente (sí puede ser además admin de una tienda). */
+  registrarCliente(input: RegistroClienteInput): Promise<void>
   logout(): Promise<void>
 }
 
@@ -99,12 +104,13 @@ export interface InicioService {
   resumen(): Promise<ResumenNegocio>
 }
 
-/** Consultas del rol Cliente, limitadas al cliente de la sesión. */
+/** Consultas del rol Cliente: todo lo que las tiendas registraron con su DNI. */
 export interface MiCuentaService {
   resumen(): Promise<ResumenCliente>
   compras(): Promise<Compra[]>
   planes(): Promise<PlanPagos[]>
-  estadoCuenta(): Promise<EstadoCuenta>
+  /** Uno por tienda */
+  estadoCuenta(): Promise<EstadoCuentaTienda[]>
 }
 
 export interface Api {

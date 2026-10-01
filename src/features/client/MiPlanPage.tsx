@@ -26,7 +26,7 @@ export default function MiPlanPage() {
                     <SelectInput {...a} value={plan.compra.id} onChange={(e) => setSel(e.target.value)}>
                       {planes.map((p) => (
                         <option key={p.compra.id} value={p.compra.id}>
-                          {formatDate(p.compra.fecha)} · {p.compra.plazo} meses
+                          {p.compra.tienda} · {formatDate(p.compra.fecha)} · {p.compra.plazo} meses
                         </option>
                       ))}
                     </SelectInput>

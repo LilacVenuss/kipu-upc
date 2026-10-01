@@ -41,6 +41,7 @@ export function PurchaseList({ compras, planHref }: { compras: Compra[]; planHre
           <details className="group rounded-card bg-surface shadow-card">
             <summary className="flex min-h-18 cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
               <div className="min-w-0 flex-1">
+                {c.tienda && <div className="truncate text-sm font-semibold text-text">{c.tienda}</div>}
                 <div className="text-sm text-muted">{formatDate(c.fecha)}</div>
                 <Money value={c.total} moneda={c.moneda} size="md" />
               </div>

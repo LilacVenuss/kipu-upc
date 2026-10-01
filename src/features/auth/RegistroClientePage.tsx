@@ -1,10 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CalendarDays, IdCard, Mail, Smartphone, UserRound } from 'lucide-react'
+import { CalendarDays, CircleCheck, IdCard, Mail, Smartphone, UserRound } from 'lucide-react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { z } from 'zod'
-import { requerido } from '@/shared/lib/forms'
+import { useRegistrarCliente } from '@/services/queries'
+import { applyApiError, requerido } from '@/shared/lib/forms'
 import { Button } from '@/shared/ui/Button'
+import { NoticeDialog } from '@/shared/ui/ConfirmDialog'
 import { Field } from '@/shared/ui/inputs'
 import { AceptarTerminos } from './AceptarTerminos'
 import { AuthHeading, AuthLayout, Captcha, DigitsInput, IconInput, PasswordInput } from './AuthLayout'
@@ -15,18 +18,27 @@ const schema = z
   .refine((v) => v.confirmar === v.password, { path: ['confirmar'], message: 'Las contraseñas no coinciden' })
 type Values = z.infer<typeof schema>
 
-/** Registro de cliente. Por ahora solo valida: la creación de la cuenta se conectará más adelante. */
+/** Registro de cliente: crea su acceso. Ve sus deudas cuando las tiendas lo registren con su DNI. */
 export default function RegistroClientePage() {
+  const navigate = useNavigate()
+  const [creada, setCreada] = useState(false)
+  const registrar = useRegistrarCliente()
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
     defaultValues: { dni: '', nombres: '', apellidos: '', fechaNacimiento: '', correo: '', celular: '', password: '', confirmar: '', captcha: false, terminos: false },
   })
-  const { errors } = form.formState
+  const { errors, isSubmitting } = form.formState
   const reg = form.register
 
-  // Pendiente: crear la cuenta del cliente
-  const onSubmit = form.handleSubmit(() => {})
+  const onSubmit = form.handleSubmit(async ({ confirmar: _c, captcha: _k, terminos: _t, ...v }) => {
+    try {
+      await registrar.mutateAsync(v)
+      setCreada(true)
+    } catch (e) {
+      applyApiError(e, form.setError)
+    }
+  })
 
   return (
     <AuthLayout title="Registro de cliente" art={{ src: '/registro-cliente.webp', width: 415, height: 188 }} back="/registro">
@@ -63,7 +75,7 @@ export default function RegistroClientePage() {
         <Captcha error={errors.captcha?.message} {...reg('captcha')} />
         <AceptarTerminos error={errors.terminos?.message} {...reg('terminos')} />
 
-        <Button type="submit" className="h-14 text-lg">
+        <Button type="submit" loading={isSubmitting} className="h-14 text-lg">
           Crear cuenta
         </Button>
       </form>
@@ -71,6 +83,15 @@ export default function RegistroClientePage() {
       <Link to="/registro" className="mt-3 flex h-11 items-center justify-center text-[15px] font-semibold text-primary-strong">
         Volver
       </Link>
+
+      <NoticeDialog
+        open={creada}
+        onClose={() => navigate('/login', { replace: true })}
+        icon={<CircleCheck className="size-9" strokeWidth={2} aria-hidden />}
+        title="Cuenta creada"
+        actionLabel="Iniciar sesión"
+        message="Ya puedes ingresar con tu DNI. Verás tus deudas cuando una tienda te registre como cliente."
+      />
     </AuthLayout>
   )
 }

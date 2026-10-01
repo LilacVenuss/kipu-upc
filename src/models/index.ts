@@ -13,11 +13,23 @@ export interface Sesion {
   rol: Rol
   token: string
   tiendaId?: string
-  clienteId?: string
 }
 
 export interface Credenciales {
   usuario: string
+  password: string
+  /** Solo si el mismo DNI tiene cuenta de negocio y de cliente con esa contraseña */
+  rol?: Rol
+}
+
+/** Cuenta de cliente creada por el propio cliente. Las tiendas lo registran después con su DNI. */
+export interface RegistroClienteInput {
+  dni: string
+  nombres: string
+  apellidos: string
+  fechaNacimiento: ISODate
+  correo: string
+  celular: string
   password: string
 }
 
@@ -136,10 +148,7 @@ export interface Cliente {
   estado: EstadoCliente
 }
 
-export type ClienteInput = Pick<Cliente, 'nombres' | 'apellidos' | 'fechaNacimiento' | 'documento' | 'telefono' | 'direccion' | 'condiciones'> & {
-  /** Contraseña de consulta del cliente; su usuario es el documento (solo al registrar) */
-  passwordAcceso?: string
-}
+export type ClienteInput = Pick<Cliente, 'nombres' | 'apellidos' | 'fechaNacimiento' | 'documento' | 'telefono' | 'direccion' | 'condiciones'>
 
 /* ---------- Compras ---------- */
 
@@ -194,6 +203,8 @@ export type EstadoCompra = 'VIGENTE' | 'PAGADA'
 export interface Compra {
   id: string
   clienteId: string
+  /** Nombre de la tienda: solo en las consultas del cliente, que puede deber a varias */
+  tienda?: string
   fecha: ISODate
   items: CompraItem[]
   total: Money
@@ -283,11 +294,19 @@ export interface ResumenNegocio {
   proximosPagos: ProximoPago[]
 }
 
-export interface ResumenCliente {
+/** Lo que el cliente tiene con una tienda que lo registró con su DNI. */
+export interface CuentaEnTienda {
   cliente: Cliente
   tienda: Pick<Tienda, 'nombre' | 'rubro' | 'direccion' | 'distrito' | 'ciudad' | 'telefono'>
   proximoPago?: ISODate
 }
+
+export interface ResumenCliente {
+  /** Una por cada tienda que registró al cliente; vacío si ninguna lo hizo aún */
+  cuentas: CuentaEnTienda[]
+}
+
+export type EstadoCuentaTienda = EstadoCuenta & { tienda: string }
 
 /* ---------- Errores ---------- */
 

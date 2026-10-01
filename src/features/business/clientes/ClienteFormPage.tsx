@@ -18,7 +18,7 @@ import { toast } from '@/shared/ui/Toast'
 const opcional = z.string().trim()
 const DIAS = Array.from({ length: 28 }, (_, i) => i + 1)
 
-function schemaFor(creando: boolean) {
+function schemaFor() {
   return z
     .object({
       nombres: requerido('Ingresa los nombres'),
@@ -37,7 +37,6 @@ function schemaFor(creando: boolean) {
       maxMeses: entero(1, 'Mínimo 1 mes'),
       diaCorte: requerido(),
       diaPago: requerido(),
-      passwordAcceso: creando ? requerido('Ingresa una contraseña').min(6, 'Mínimo 6 caracteres') : opcional,
     })
     .refine((v) => v.diaCorte !== v.diaPago, { path: ['diaPago'], message: 'Debe ser distinto al día de corte' })
 }
@@ -63,7 +62,6 @@ function toValues(c?: Cliente): Values {
     maxMeses: k ? String(k.maxMeses) : '',
     diaCorte: k ? String(k.diaCorte) : '',
     diaPago: k ? String(k.diaPago) : '',
-    passwordAcceso: '',
   }
 }
 
@@ -75,7 +73,6 @@ function toInput(v: Values): ClienteInput {
     documento: v.documento,
     telefono: v.telefono || undefined,
     direccion: v.direccion || undefined,
-    passwordAcceso: v.passwordAcceso || undefined,
     condiciones: {
       moneda: v.moneda,
       tipoTasa: v.tipoTasa,
@@ -97,7 +94,7 @@ function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnT
   const navigate = useNavigate()
   const desdeCompra = (useLocation().state as { desdeCompra?: boolean } | null)?.desdeCompra === true
   const setClienteCompra = useCompraDraft((s) => s.setCliente)
-  const form = useForm<Values>({ resolver: zodResolver(schemaFor(!cliente)), mode: 'onTouched', defaultValues: toValues(cliente) })
+  const form = useForm<Values>({ resolver: zodResolver(schemaFor()), mode: 'onTouched', defaultValues: toValues(cliente) })
   const { errors } = form.formState
   const reg = form.register
   const tipoTasa = form.watch('tipoTasa')
@@ -142,7 +139,7 @@ function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnT
       <Field label="Fecha de nacimiento" info={`Debe ser mayor de ${EDAD_MINIMA} años.`} error={errors.fechaNacimiento?.message}>
         {(a) => <TextInput {...a} type="date" min="1900-01-01" max={haceAnios(EDAD_MINIMA)} {...reg('fechaNacimiento')} />}
       </Field>
-      <Field label="Documento" error={errors.documento?.message}>
+      <Field label="Documento" info="Con este DNI el cliente ve su deuda al registrarse en Kipu." error={errors.documento?.message}>
         {(a) => <TextInput {...a} inputMode="numeric" maxLength={12} className="num" disabled={!!cliente} {...reg('documento')} />}
       </Field>
       <Field label="Teléfono" optional error={errors.telefono?.message}>
@@ -234,15 +231,6 @@ function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnT
           )}
         </Field>
       </div>
-
-      {!cliente && (
-        <>
-          <SectionTitle>Acceso de consulta</SectionTitle>
-          <Field label="Contraseña" info="El cliente ingresa con su documento y esta contraseña." error={errors.passwordAcceso?.message}>
-            {(a) => <TextInput {...a} type="password" autoComplete="new-password" {...reg('passwordAcceso')} />}
-          </Field>
-        </>
-      )}
     </form>
   )
 }
