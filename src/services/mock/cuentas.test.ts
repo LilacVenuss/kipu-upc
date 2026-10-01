@@ -50,4 +50,28 @@ describe('cuentas por DNI', () => {
     await expect(api.compras.registrar({ ...draft, clienteId: 'c-1' })).rejects.toMatchObject({ code: 'CLIENTE_EN_MORA' })
     await expect(api.compras.registrar({ ...draft, clienteId: 'c-2' })).resolves.toMatchObject({ estado: 'VIGENTE' })
   })
+
+  it('una cuota vencida sin pagar también bloquea compras, aunque no tenga mora cargada', async () => {
+    await entrar({ usuario: '41526374', password: 'kipu123', rol: 'ADMIN_NEGOCIO' })
+    const item = { itemId: 'i-3', nombre: 'Leche evaporada', tipo: 'PRODUCTO' as const, cantidad: 1, precioCredito: '4.60', subtotal: '4.60' }
+    // Compra de hace 3 meses: su fecha de pago ya pasó
+    const hace = new Date()
+    hace.setMonth(hace.getMonth() - 3)
+    const fecha = hace.toISOString().slice(0, 10)
+    await api.compras.registrar({ clienteId: 'c-3', fecha, items: [item], modalidad: 'AL_CORTE' })
+    expect((await api.clientes.get('c-3')).estado).toBe('EN_MORA')
+    await expect(api.compras.registrar({ clienteId: 'c-3', fecha: fecha, items: [item], modalidad: 'AL_CORTE' })).rejects.toMatchObject({ code: 'CLIENTE_EN_MORA' })
+  })
+
+  it('editar las condiciones del cliente no cambia compras ya registradas', async () => {
+    await entrar({ usuario: '41526374', password: 'kipu123', rol: 'ADMIN_NEGOCIO' })
+    const item = { itemId: 'i-3', nombre: 'Leche evaporada', tipo: 'PRODUCTO' as const, cantidad: 1, precioCredito: '4.60', subtotal: '4.60' }
+    const compra = await api.compras.registrar({ clienteId: 'c-2', fecha: '2026-10-01', items: [item], modalidad: 'AL_CORTE' })
+    const antes = await api.compras.getPlan(compra.id)
+    const { id: _id, nombre: _n, deuda: _d, creditoDisponible: _c, estado: _e, cumplido: _k, ...cli } = await api.clientes.get('c-2')
+    await api.clientes.update('c-2', { ...cli, condiciones: { ...cli.condiciones, tasa: '20.0000000' } })
+    const despues = await api.compras.getPlan(compra.id)
+    expect(despues.resumen.tasa).toBe('18.0000000')
+    expect(despues.resumen.cronograma).toEqual(antes.resumen.cronograma)
+  })
 })

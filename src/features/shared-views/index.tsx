@@ -5,6 +5,7 @@ import { BreakdownList, DataList, DataRow, QuipuTimeline } from '@/shared/compon
 import { Money, Rate } from '@/shared/components/Money'
 import { EmptyState } from '@/shared/components/States'
 import { StatusChip } from '@/shared/components/StatusChip'
+import { Decimal, toMoney } from '@/shared/lib/decimal'
 import { formatDate, formatShortDate } from '@/shared/lib/format'
 import { Card, SectionTitle } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
@@ -14,7 +15,11 @@ export const INFO = {
   interes: 'Interés compensatorio según la tasa pactada.',
   mora: 'Interés moratorio por pagar después de la fecha de pago.',
   diasMora: 'Días transcurridos desde la fecha de pago vencida.',
-  gracia: 'Días entre la compra y la fecha de corte.',
+  gracia: 'Días comerciales (mes de 30 días, año de 360) entre la compra y la fecha de pago.',
+  diasInteres: 'Se cobra interés por los días comerciales (mes de 30, año de 360) entre la compra y la fecha de pago.',
+  interesPrevio: 'Interés entre la compra y la fecha de pago. Se suma al capital antes de calcular las cuotas.',
+  financiado: 'Capital más el interés del período previo. Sobre este monto se calculan las cuotas (método francés).',
+  corte: 'Si la compra es posterior al día de corte del cliente, pasa al ciclo siguiente.',
   cuota: 'Monto fijo mensual calculado por el sistema.',
 }
 
@@ -171,46 +176,96 @@ export function StatementView({ estado }: { estado: EstadoCuenta }) {
 export function PaymentPlanView({ plan }: { plan: Simulacion }) {
   const m = plan.moneda
   const enMeses = plan.modalidad === 'EN_MESES'
+
+  const condiciones = (
+    <Card className="mt-3 py-2">
+      <DataList>
+        <DataRow label="Modalidad">{enMeses ? `Pago en ${plan.plazo} ${plan.plazo === 1 ? 'mes' : 'meses'}` : 'Pago al corte'}</DataRow>
+        <DataRow label="Tipo de tasa">{plan.tipoTasa === 'EFECTIVA' ? 'Efectiva' : 'Nominal'}</DataRow>
+        {/* En meses la tasa ya se muestra junto al monto financiado */}
+        {!enMeses && (
+          <DataRow label="Tasa">
+            <Rate value={plan.tasa} tipo={plan.tipoTasa} periodo={plan.periodoTasa} />
+          </DataRow>
+        )}
+        <DataRow label="Fecha de compra">{formatDate(plan.fechaCompra)}</DataRow>
+        <DataRow label="Fecha de corte" info={INFO.corte}>
+          {formatDate(plan.fechaCorte)}
+        </DataRow>
+        <DataRow label="Fecha de pago">{formatDate(plan.fechaPago)}</DataRow>
+        <DataRow label={enMeses ? 'Período previo' : 'Días de interés'} info={enMeses ? INFO.gracia : INFO.diasInteres}>
+          <span className="num">{plan.periodoGracia} días</span>
+        </DataRow>
+      </DataList>
+    </Card>
+  )
+
+  // Pago al corte: un solo pago, sin cronograma de cuotas
+  if (!enMeses) {
+    return (
+      <>
+        <Card>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-sm font-semibold text-muted">Próximo pago</div>
+              <div className="mt-0.5 font-semibold text-text">{formatDate(plan.fechaPago)}</div>
+            </div>
+            <ModalidadChip compra={{ modalidad: plan.modalidad, plazo: plan.plazo }} />
+          </div>
+          <Money value={plan.total} moneda={m} size="xl" className="mt-2 block" />
+          <div className="mt-4 border-t border-line pt-3">
+            <BreakdownList
+              moneda={m}
+              lines={[
+                { label: 'Capital', value: plan.capital },
+                { label: 'Interés', value: plan.interes, info: INFO.diasInteres },
+              ]}
+              total={plan.total}
+            />
+          </div>
+        </Card>
+        {condiciones}
+      </>
+    )
+  }
+
   return (
     <>
       <Card>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-muted">{enMeses ? 'Cuota' : 'Monto a pagar'}</div>
+            <div className="text-sm font-semibold text-muted">Cuota mensual</div>
             <Money value={plan.cuota} moneda={m} size="xl" className="mt-1 block" />
           </div>
           <ModalidadChip compra={{ modalidad: plan.modalidad, plazo: plan.plazo }} />
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-surface-soft p-3">
-            <div className="text-xs font-semibold text-muted">Capital</div>
-            <Money value={plan.capital} moneda={m} className="font-bold" />
-          </div>
-          <div className="rounded-2xl bg-surface-soft p-3">
-            <div className="text-xs font-semibold text-muted">Plazo</div>
-            <div className="num font-bold">
-              {plan.plazo} {plan.plazo === 1 ? 'mes' : 'meses'}
-            </div>
-          </div>
-        </div>
-      </Card>
-
-      <Card className="mt-3 py-2">
-        <DataList>
-          <DataRow label="Tipo de tasa">{plan.tipoTasa === 'EFECTIVA' ? 'Efectiva' : 'Nominal'}</DataRow>
+        <DataList className="mt-3 border-t border-line">
+          <DataRow label="Monto financiado" info={INFO.financiado}>
+            <Money value={toMoney(new Decimal(plan.capital).plus(plan.interesPrevio))} moneda={m} className="font-bold" />
+          </DataRow>
+          <DataRow label="Plazo">
+            <span className="num">{plan.plazo} {plan.plazo === 1 ? 'mes' : 'meses'}</span>
+          </DataRow>
           <DataRow label="Tasa">
             <Rate value={plan.tasa} tipo={plan.tipoTasa} periodo={plan.periodoTasa} />
           </DataRow>
-          <DataRow label="Fecha de compra">{formatDate(plan.fechaCompra)}</DataRow>
-          <DataRow label="Fecha de corte">{formatDate(plan.fechaCorte)}</DataRow>
-          <DataRow label="Fecha de pago">{formatDate(plan.fechaPago)}</DataRow>
-          <DataRow label="Período de gracia" info={INFO.gracia}>
-            <span className="num">{plan.periodoGracia} días</span>
-          </DataRow>
         </DataList>
+        <div className="mt-4 border-t border-line pt-3">
+          <BreakdownList
+            moneda={m}
+            lines={[
+              { label: 'Capital', value: plan.capital },
+              { label: 'Interés del período previo', value: plan.interesPrevio, info: INFO.interesPrevio },
+              { label: 'Interés de las cuotas', value: toMoney(new Decimal(plan.interes).minus(plan.interesPrevio)), info: INFO.interes },
+            ]}
+            total={plan.total}
+            totalLabel="Total a pagar"
+          />
+        </div>
       </Card>
+      {condiciones}
 
-      <SectionTitle>Cronograma</SectionTitle>
+      <SectionTitle>Plan de pagos</SectionTitle>
       <QuipuTimeline cuotas={plan.cronograma} moneda={m} />
     </>
   )

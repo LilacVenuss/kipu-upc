@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Cuota, Moneda, Money as MoneyValue } from '@/models'
 import { cn } from '@/shared/lib/cn'
 import { ratio } from '@/shared/lib/decimal'
-import { formatShortDate } from '@/shared/lib/format'
+import { formatDate } from '@/shared/lib/format'
 import { InfoTip } from './InfoTip'
 import { Money } from './Money'
 import { StatusChip } from './StatusChip'
@@ -180,8 +180,7 @@ export function QuipuTimeline({ cuotas, moneda }: { cuotas: Cuota[]; moneda: Mon
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-sm font-semibold text-muted">
-                  <span className="sr-only">Cuota {q.numero}, </span>
-                  {formatShortDate(q.fechaVencimiento)}
+                  Cuota {q.numero} · {formatDate(q.fechaVencimiento)}
                 </div>
                 <Money value={q.cuota} moneda={moneda} size="md" />
               </div>

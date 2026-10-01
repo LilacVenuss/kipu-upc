@@ -95,7 +95,7 @@ export default function DetalleClientePage() {
                     <Rate value={k.tasa} tipo={k.tipoTasa} periodo={k.periodoTasa} />
                   </DataRow>
                   <DataRow label="Tasa moratoria">
-                    <Rate value={k.tasaMoratoria} />
+                    <Rate value={k.tasaMoratoria} tipo={k.tipoTasaMoratoria} periodo={k.periodoTasaMoratoria} />
                   </DataRow>
                   <DataRow label="Máx. meses">
                     <span className="num">{k.maxMeses}</span>

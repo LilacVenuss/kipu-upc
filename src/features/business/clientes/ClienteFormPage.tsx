@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch, type UseFormReturn } from 'react-hook-form'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { useCompraDraft } from '@/app/stores/compraDraft'
 import { z } from 'zod'
@@ -32,6 +32,9 @@ function schemaFor() {
       periodoTasa: z.enum(['ANUAL', 'MENSUAL']),
       capitalizacion: z.enum(['DIARIA', 'MENSUAL']),
       tasa: tasaPositiva,
+      tipoTasaMoratoria: z.enum(['NOMINAL', 'EFECTIVA']),
+      periodoTasaMoratoria: z.enum(['ANUAL', 'MENSUAL']),
+      capitalizacionMoratoria: z.enum(['DIARIA', 'MENSUAL']),
       tasaMoratoria: tasaPositiva,
       limiteCredito: montoPositivo,
       maxMeses: entero(1, 'Mínimo 1 mes'),
@@ -57,6 +60,9 @@ function toValues(c?: Cliente): Values {
     periodoTasa: k?.periodoTasa ?? 'ANUAL',
     capitalizacion: k?.capitalizacion ?? 'MENSUAL',
     tasa: k?.tasa ?? '',
+    tipoTasaMoratoria: k?.tipoTasaMoratoria ?? 'EFECTIVA',
+    periodoTasaMoratoria: k?.periodoTasaMoratoria ?? 'ANUAL',
+    capitalizacionMoratoria: k?.capitalizacionMoratoria ?? 'MENSUAL',
     tasaMoratoria: k?.tasaMoratoria ?? '',
     limiteCredito: k?.limiteCredito ?? '',
     maxMeses: k ? String(k.maxMeses) : '',
@@ -79,6 +85,9 @@ function toInput(v: Values): ClienteInput {
       periodoTasa: v.periodoTasa,
       capitalizacion: v.tipoTasa === 'NOMINAL' ? v.capitalizacion : undefined,
       tasa: padRate(v.tasa),
+      tipoTasaMoratoria: v.tipoTasaMoratoria,
+      periodoTasaMoratoria: v.periodoTasaMoratoria,
+      capitalizacionMoratoria: v.tipoTasaMoratoria === 'NOMINAL' ? v.capitalizacionMoratoria : undefined,
       tasaMoratoria: padRate(v.tasaMoratoria),
       limiteCredito: padMoney(v.limiteCredito),
       maxMeses: Number(v.maxMeses),
@@ -90,6 +99,65 @@ function toInput(v: Values): ClienteInput {
 
 const FORM_ID = 'cliente-form'
 
+interface CamposTasa {
+  tipo: 'tipoTasa' | 'tipoTasaMoratoria'
+  periodo: 'periodoTasa' | 'periodoTasaMoratoria'
+  capitalizacion: 'capitalizacion' | 'capitalizacionMoratoria'
+  tasa: 'tasa' | 'tasaMoratoria'
+}
+
+/** Tipo, período, capitalización (si es nominal) y valor de una tasa. Se usa para la de interés y la moratoria. */
+function TasaFields({ form, titulo, info, campos }: { form: UseFormReturn<Values>; titulo: string; info: string; campos: CamposTasa }) {
+  const { errors } = form.formState
+  const tipo = useWatch({ control: form.control, name: campos.tipo })
+  return (
+    <fieldset className="space-y-4 rounded-card bg-surface-soft p-4">
+      <legend className="sr-only">{titulo}</legend>
+      <p aria-hidden className="text-[15px] font-bold text-text">
+        {titulo}
+      </p>
+      <Controller
+        control={form.control}
+        name={campos.tipo}
+        render={({ field }) => (
+          <SegmentedControl
+            label={`Tipo de ${titulo.toLowerCase()}`}
+            value={field.value}
+            onChange={field.onChange}
+            options={[
+              { value: 'EFECTIVA', label: 'Efectiva' },
+              { value: 'NOMINAL', label: 'Nominal' },
+            ]}
+          />
+        )}
+      />
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Período" info="Período al que corresponde la tasa." error={errors[campos.periodo]?.message}>
+          {(a) => (
+            <SelectInput {...a} {...form.register(campos.periodo)}>
+              <option value="ANUAL">Anual</option>
+              <option value="MENSUAL">Mensual</option>
+            </SelectInput>
+          )}
+        </Field>
+        {tipo === 'NOMINAL' && (
+          <Field label="Capitalización" info="Cada cuánto se capitaliza la tasa nominal." error={errors[campos.capitalizacion]?.message}>
+            {(a) => (
+              <SelectInput {...a} {...form.register(campos.capitalizacion)}>
+                <option value="DIARIA">Diaria</option>
+                <option value="MENSUAL">Mensual</option>
+              </SelectInput>
+            )}
+          </Field>
+        )}
+      </div>
+      <Field label="Tasa" info={info} error={errors[campos.tasa]?.message}>
+        {(a) => <RateInput {...a} {...form.register(campos.tasa)} />}
+      </Field>
+    </fieldset>
+  )
+}
+
 function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnType<typeof useGuardarCliente> }) {
   const navigate = useNavigate()
   const desdeCompra = (useLocation().state as { desdeCompra?: boolean } | null)?.desdeCompra === true
@@ -97,7 +165,6 @@ function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnT
   const form = useForm<Values>({ resolver: zodResolver(schemaFor()), mode: 'onTouched', defaultValues: toValues(cliente) })
   const { errors } = form.formState
   const reg = form.register
-  const tipoTasa = form.watch('tipoTasa')
   const moneda = form.watch('moneda')
 
   const submit = form.handleSubmit(async (v) => {
@@ -159,52 +226,18 @@ function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnT
         )}
       </Field>
 
-      <div className="space-y-1.5">
-        <p className="px-1 text-sm font-semibold">Tipo de tasa</p>
-        <Controller
-          control={form.control}
-          name="tipoTasa"
-          render={({ field }) => (
-            <SegmentedControl
-              label="Tipo de tasa"
-              value={field.value}
-              onChange={field.onChange}
-              options={[
-                { value: 'EFECTIVA', label: 'Efectiva' },
-                { value: 'NOMINAL', label: 'Nominal' },
-              ]}
-            />
-          )}
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Período" info="Período al que corresponde la tasa." error={errors.periodoTasa?.message}>
-          {(a) => (
-            <SelectInput {...a} {...reg('periodoTasa')}>
-              <option value="ANUAL">Anual</option>
-              <option value="MENSUAL">Mensual</option>
-            </SelectInput>
-          )}
-        </Field>
-        {tipoTasa === 'NOMINAL' && (
-          <Field label="Capitalización" info="Cada cuánto se capitaliza la tasa nominal." error={errors.capitalizacion?.message}>
-            {(a) => (
-              <SelectInput {...a} {...reg('capitalizacion')}>
-                <option value="DIARIA">Diaria</option>
-                <option value="MENSUAL">Mensual</option>
-              </SelectInput>
-            )}
-          </Field>
-        )}
-      </div>
-
-      <Field label="Tasa de interés" info="Interés compensatorio. Se guarda con 7 decimales como mínimo." error={errors.tasa?.message}>
-        {(a) => <RateInput {...a} {...reg('tasa')} />}
-      </Field>
-      <Field label="Tasa moratoria" info="Se aplica a los días de atraso después de la fecha de pago." error={errors.tasaMoratoria?.message}>
-        {(a) => <RateInput {...a} {...reg('tasaMoratoria')} />}
-      </Field>
+      <TasaFields
+        form={form}
+        titulo="Tasa de interés"
+        info="Interés compensatorio. Se guarda con 7 decimales como mínimo."
+        campos={{ tipo: 'tipoTasa', periodo: 'periodoTasa', capitalizacion: 'capitalizacion', tasa: 'tasa' }}
+      />
+      <TasaFields
+        form={form}
+        titulo="Tasa moratoria"
+        info="Se aplica a los días de atraso después de la fecha de pago."
+        campos={{ tipo: 'tipoTasaMoratoria', periodo: 'periodoTasaMoratoria', capitalizacion: 'capitalizacionMoratoria', tasa: 'tasaMoratoria' }}
+      />
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Límite de crédito" info="Deuda máxima permitida. Ninguna compra puede superarlo." error={errors.limiteCredito?.message}>

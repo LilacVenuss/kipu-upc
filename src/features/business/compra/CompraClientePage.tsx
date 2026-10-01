@@ -4,11 +4,14 @@ import { Link, useNavigate } from 'react-router'
 import { useCompraDraft } from '@/app/stores/compraDraft'
 import { useClientes } from '@/services/queries'
 import { Avatar } from '@/shared/components/KipuLogo'
-import { Money } from '@/shared/components/Money'
+import { Money, Rate } from '@/shared/components/Money'
 import { EmptyState, QueryView } from '@/shared/components/States'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { ScreenLayout } from '@/shared/layouts/ScreenLayout'
 import { cn } from '@/shared/lib/cn'
+import { cicloDeCompra } from '@/shared/lib/credito'
+import { gtMoney } from '@/shared/lib/decimal'
+import { formatShortDate, todayISO } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/Button'
 import { SearchField } from '@/shared/ui/inputs'
 import { CancelarCompra, CompraStepper } from './shared'
@@ -18,6 +21,7 @@ export default function CompraClientePage() {
   const query = useClientes(useDeferredValue(q))
   const { cliente, setCliente } = useCompraDraft()
   const navigate = useNavigate()
+  const hoy = todayISO()
 
   return (
     <ScreenLayout
@@ -56,20 +60,23 @@ export default function CompraClientePage() {
             <ul className="space-y-3" role="radiogroup" aria-label="Cliente">
               {clientes.map((c, i) => {
                 const sel = cliente?.id === c.id
-                // Con deuda vencida no puede comprar hasta pagarla
+                // Con deuda vencida no puede comprar hasta pagarla; sin crédito disponible tampoco
                 const enMora = c.estado === 'EN_MORA'
+                const sinCredito = !gtMoney(c.creditoDisponible, '0')
+                const bloqueado = enMora || sinCredito
+                const ciclo = cicloDeCompra(hoy, c.condiciones.diaCorte, c.condiciones.diaPago)
                 return (
                   <li key={c.id} className="rise" style={{ '--i': i } as React.CSSProperties}>
                     <button
                       type="button"
                       role="radio"
                       aria-checked={sel}
-                      disabled={enMora}
+                      disabled={bloqueado}
                       onClick={() => setCliente(c)}
                       className={cn(
                         'pressable flex w-full items-center gap-3.5 rounded-card bg-surface p-4 text-left shadow-card ring-inset disabled:pointer-events-none',
                         sel ? 'ring-2 ring-primary-strong' : 'ring-1 ring-transparent',
-                        enMora && 'opacity-70',
+                        bloqueado && 'opacity-70',
                       )}
                     >
                       {sel ? (
@@ -86,13 +93,25 @@ export default function CompraClientePage() {
                         </span>
                         {enMora ? (
                           <span className="block text-[15px] text-danger">Debe pagar su deuda vencida para comprar</span>
+                        ) : sinCredito ? (
+                          <span className="block text-[15px] text-danger">Sin crédito disponible</span>
                         ) : (
-                          <span className="block text-[15px] whitespace-nowrap text-muted">
-                            Disponible <Money value={c.creditoDisponible} moneda={c.condiciones.moneda} className="text-[15px] font-semibold text-text" />
-                          </span>
+                          <>
+                            <span className="block text-[15px] whitespace-nowrap text-muted">
+                              Disponible <Money value={c.creditoDisponible} moneda={c.condiciones.moneda} className="text-[15px] font-semibold text-text" />
+                            </span>
+                            <span className="block text-sm whitespace-nowrap text-muted">
+                              Corte <span className="num font-semibold text-text">{formatShortDate(ciclo.fechaCorte)}</span> · Pago{' '}
+                              <span className="num font-semibold text-text">{formatShortDate(ciclo.fechaPago)}</span>
+                            </span>
+                            <span className="block text-sm whitespace-nowrap text-muted">
+                              <Rate value={c.condiciones.tasa} tipo={c.condiciones.tipoTasa} periodo={c.condiciones.periodoTasa} className="font-semibold text-text" /> ·{' '}
+                              {c.condiciones.moneda === 'PEN' ? 'Soles' : 'Dólares'}
+                            </span>
+                          </>
                         )}
                       </span>
-                      {!enMora && <ChevronRight className="size-5 shrink-0 text-muted" strokeWidth={2} aria-hidden />}
+                      {!bloqueado && <ChevronRight className="size-5 shrink-0 text-muted" strokeWidth={2} aria-hidden />}
                     </button>
                   </li>
                 )

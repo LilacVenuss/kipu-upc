@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { useCompraDraft } from '@/app/stores/compraDraft'
+import { draftTotal, useCompraDraft } from '@/app/stores/compraDraft'
 import { PaymentPlanView } from '@/features/shared-views'
 import type { CompraDraft } from '@/models'
 import { useRegistrarCompra, useSimular } from '@/services/queries'
+import { Money } from '@/shared/components/Money'
 import { ErrorState } from '@/shared/components/States'
 import { ScreenLayout } from '@/shared/layouts/ScreenLayout'
+import { Decimal, toMoney } from '@/shared/lib/decimal'
 import { applyApiError } from '@/shared/lib/forms'
 import { Button } from '@/shared/ui/Button'
 import { Skeleton } from '@/shared/ui/Skeleton'
@@ -32,14 +34,33 @@ export default function CompraSimulacionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (!payload) return <Navigate to="/negocio/compra/cliente" replace />
+  if (!payload || !draft.cliente) return <Navigate to="/negocio/compra/cliente" replace />
+  const moneda = draft.cliente.condiciones.moneda
+  const total = draftTotal(draft.items)
+  const queda = toMoney(new Decimal(draft.cliente.creditoDisponible).minus(total))
 
   return (
     <ScreenLayout
       title="Simulación"
       back="/negocio/compra/modalidad"
       actions={<CancelarCompra />}
-      header={<CompraStepper paso={3} />}
+      header={
+        <div className="space-y-3">
+          <CompraStepper paso={3} />
+          {/* Contexto siempre visible: quién compra, cuánto y cuánto crédito le queda */}
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-2.5 text-sm shadow-card">
+            <span className="min-w-0 truncate font-semibold text-text">{draft.cliente?.nombre}</span>
+            <span className="shrink-0 text-right leading-snug whitespace-nowrap text-muted">
+              <span className="block">
+                Compra <Money value={total} moneda={moneda} className="text-sm font-semibold text-text" />
+              </span>
+              <span className="block">
+                Disponible después <Money value={queda} moneda={moneda} className="text-sm font-semibold text-kipu-dark" />
+              </span>
+            </span>
+          </div>
+        </div>
+      }
       footer={
         <Button
           disabled={!simulacion}

@@ -90,7 +90,15 @@ export default function CompraItemsPage() {
                       <ItemThumb item={it} className="size-11" />
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-semibold">{it.nombre}</div>
-                        <Money value={it.precioCredito} moneda={moneda} className="text-sm text-muted" />
+                        {/* Precio de crédito: es el que se cobra en una compra al crédito */}
+                        <div className="text-sm text-muted">
+                          Crédito <Money value={it.precioCredito} moneda={moneda} className="text-sm font-semibold text-text" />
+                        </div>
+                        {it.tipo === 'PRODUCTO' && (
+                          <div className={sinStock ? 'text-sm font-semibold text-danger' : 'text-sm text-muted'}>
+                            Stock: <span className="num font-semibold">{it.stock}</span>
+                          </div>
+                        )}
                       </div>
                       {sinStock ? (
                         <StatusChip estado="SIN_STOCK" />

@@ -1,7 +1,6 @@
 /**
  * Implementación MOCK de los contratos.
- * Los valores financieros (cuotas, intereses, mora) son ILUSTRATIVOS para visualizar la UI.
- * No es el cálculo real: el método francés, la conversión de tasas y la mora se implementan en la lógica de negocio.
+ * Las compras se calculan con las reglas del enunciado (`shared/lib/credito.ts`); la mora de la semilla es ilustrativa.
  */
 import { getSesion } from '@/app/stores/session'
 import {
@@ -13,7 +12,6 @@ import {
   type CuentaPorCobrar,
   type DesgloseDeuda,
   type EstadoCuenta,
-  type ISODate,
   type ItemCatalogo,
   type Pago,
   type PlanPagos,
@@ -23,6 +21,7 @@ import {
   type Tienda,
 } from '@/models'
 import { Decimal, gtMoney, sumMoney, toMoney } from '@/shared/lib/decimal'
+import { calcularCredito, cicloDeCompra, dias360 } from '@/shared/lib/credito'
 import { todayISO } from '@/shared/lib/format'
 import type { Api } from '../contracts'
 import { createSeed, DB_VERSION, type MockCliente, type MockCompra, type MockDb, type MockPostulacion } from './seed'
@@ -77,31 +76,6 @@ function notFound(): never {
   throw new ApiError('NO_ENCONTRADO', 'No encontrado')
 }
 
-/* ---------- Fechas ---------- */
-
-function parse(iso: ISODate) {
-  const [y, m, d] = iso.split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
-function toISO(d: Date): ISODate {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-/** Próxima fecha (estrictamente posterior) cuyo día del mes es `dia`. */
-function nextDay(from: ISODate, dia: number): ISODate {
-  const d = parse(from)
-  const c = new Date(d.getFullYear(), d.getMonth(), dia)
-  if (c <= d) c.setMonth(c.getMonth() + 1)
-  return toISO(c)
-}
-function addMonths(iso: ISODate, n: number): ISODate {
-  const d = parse(iso)
-  d.setMonth(d.getMonth() + n)
-  return toISO(d)
-}
-function daysBetween(a: ISODate, b: ISODate) {
-  return Math.round((parse(b).getTime() - parse(a).getTime()) / 86_400_000)
-}
-
 /* ---------- Derivados ---------- */
 
 function comprasVigentes(clienteId: string) {
@@ -111,10 +85,17 @@ function comprasVigentes(clienteId: string) {
 function desglose(cli: MockCliente): DesgloseDeuda {
   const vigentes = comprasVigentes(cli.id)
   const capital = sumMoney(vigentes.map((c) => c.total))
-  const interes = sumMoney(vigentes.flatMap((c) => c.cronograma.slice(c.cuotasPagadas).map((q) => q.interes)))
+  // Interés = lo que falta pagar − capital (incluye el período previo capitalizado en compras en meses)
+  const interes = toMoney(Decimal.max(0, new Decimal(sumMoney(vigentes.flatMap((c) => c.cronograma.slice(c.cuotasPagadas).map((q) => q.cuota)))).minus(capital)))
   const tieneDeuda = vigentes.length > 0
   const mora = tieneDeuda ? cli.cargos.mora : '0.00'
-  const diasMora = tieneDeuda ? cli.cargos.diasMora : 0
+  // En mora si hay una cuota vencida sin pagar, aunque aún no se haya cargado interés moratorio
+  const hoy = todayISO()
+  const vencida = vigentes
+    .flatMap((c) => c.cronograma.slice(c.cuotasPagadas).map((q) => q.fechaVencimiento))
+    .filter((f) => f < hoy)
+    .sort()[0]
+  const diasMora = tieneDeuda ? Math.max(cli.cargos.diasMora, vencida ? dias360(vencida, hoy) : 0) : 0
   return {
     clienteId: cli.id,
     moneda: cli.condiciones.moneda,
@@ -159,21 +140,25 @@ function cuotasConEstado(c: MockCompra): Cuota[] {
 }
 
 function planDe(c: MockCompra): PlanPagos {
-  const cli = db.clientes.find((x) => x.id === c.clienteId)!
+  // Condiciones con las que se registró la compra (las de la semilla no tienen copia: usan las actuales)
+  const k = c.condiciones ?? db.clientes.find((x) => x.id === c.clienteId)!.condiciones
   return {
     compra: toCompra(c),
     resumen: {
       moneda: c.moneda,
       modalidad: c.modalidad,
       capital: c.total,
-      tipoTasa: cli.condiciones.tipoTasa,
-      periodoTasa: cli.condiciones.periodoTasa,
-      tasa: cli.condiciones.tasa,
+      tipoTasa: k.tipoTasa,
+      periodoTasa: k.periodoTasa,
+      tasa: k.tasa,
       plazo: c.plazo ?? 1,
       fechaCompra: c.fecha,
       fechaCorte: c.fechaCorte,
       fechaPago: c.fechaPago,
       periodoGracia: c.periodoGracia,
+      interesPrevio: c.interesPrevio ?? '0.00',
+      interes: toMoney(new Decimal(sumMoney(c.cronograma.map((q) => q.cuota))).minus(c.total)),
+      total: sumMoney(c.cronograma.map((q) => q.cuota)),
       cuota: c.cuota,
       cronograma: cuotasConEstado(c),
     },
@@ -198,12 +183,12 @@ function clienteDeTienda(id: string): MockCliente {
 function estadoCuenta(cli: MockCliente): EstadoCuenta {
   const d = desglose(cli)
   const hoy = todayISO()
-  const fechaCorte = nextDay(hoy, cli.condiciones.diaCorte)
+  const { fechaCorte, fechaPago } = cicloDeCompra(hoy, cli.condiciones.diaCorte, cli.condiciones.diaPago)
   return {
     cliente: { id: cli.id, nombre: cli.nombre, documento: cli.documento },
     moneda: cli.condiciones.moneda,
     fechaCorte,
-    fechaPago: nextDay(fechaCorte, cli.condiciones.diaPago),
+    fechaPago,
     compras: comprasVigentes(cli.id)
       .map(toCompra)
       .sort((a, b) => a.fecha.localeCompare(b.fecha)),
@@ -214,33 +199,11 @@ function estadoCuenta(cli: MockCliente): EstadoCuenta {
   }
 }
 
-/** MOCK: cronograma ilustrativo (amortización constante + interés plano). NO es el método francés. */
-function simulacionIlustrativa(cli: MockCliente, draft: CompraDraft): Simulacion {
+function simulacion(cli: MockCliente, draft: CompraDraft): Simulacion {
   const capital = sumMoney(draft.items.map((i) => i.subtotal))
   const cond = cli.condiciones
-  const plazo = draft.modalidad === 'EN_MESES' ? draft.plazoMeses ?? 1 : 1
-  const fechaCorte = nextDay(draft.fecha, cond.diaCorte)
-  const fechaPago = nextDay(fechaCorte, cond.diaPago)
-  const tasaMensual = new Decimal(cond.tasa).dividedBy(100).dividedBy(cond.periodoTasa === 'ANUAL' ? 12 : 1)
-  const interesCuota = draft.modalidad === 'AL_CORTE' ? new Decimal(0) : new Decimal(capital).times(tasaMensual)
-  const amort = new Decimal(capital).dividedBy(plazo)
-
-  let saldo = new Decimal(capital)
-  const cronograma: Cuota[] = Array.from({ length: plazo }, (_, i) => {
-    const ultima = i === plazo - 1
-    const a = ultima ? saldo : amort.toDecimalPlaces(2)
-    saldo = saldo.minus(a)
-    return {
-      numero: i + 1,
-      fechaVencimiento: addMonths(fechaPago, i),
-      cuota: toMoney(a.plus(interesCuota)),
-      interes: toMoney(interesCuota),
-      amortizacion: toMoney(a),
-      saldo: toMoney(saldo),
-      estado: i === 0 ? 'PROXIMA' : 'PENDIENTE',
-    }
-  })
-
+  const plazo = draft.modalidad === 'EN_MESES' ? draft.plazoMeses ?? 1 : null
+  const r = calcularCredito(capital, cond, draft.fecha, plazo)
   return {
     moneda: cond.moneda,
     modalidad: draft.modalidad,
@@ -248,19 +211,28 @@ function simulacionIlustrativa(cli: MockCliente, draft: CompraDraft): Simulacion
     tipoTasa: cond.tipoTasa,
     periodoTasa: cond.periodoTasa,
     tasa: cond.tasa,
-    plazo,
+    plazo: plazo ?? 1,
     fechaCompra: draft.fecha,
-    fechaCorte,
-    fechaPago,
-    periodoGracia: daysBetween(draft.fecha, fechaCorte),
-    cuota: cronograma[0].cuota,
-    cronograma,
+    fechaCorte: r.fechaCorte,
+    fechaPago: r.fechaPago,
+    periodoGracia: r.diasPrevios,
+    interesPrevio: r.interesPrevio,
+    interes: r.interes,
+    total: r.total,
+    cuota: r.cronograma[0].cuota,
+    cronograma: r.cronograma.map((q, i) => ({ ...q, estado: i === 0 ? 'PROXIMA' : 'PENDIENTE' })),
   }
 }
 
 function validarDraft(cli: MockCliente, draft: CompraDraft) {
-  if (desglose(cli).diasMora > 0) throw new ApiError('CLIENTE_EN_MORA', 'El cliente tiene una deuda vencida: debe pagarla antes de comprar')
+  if (desglose(cli).diasMora > 0) throw new ApiError('CLIENTE_EN_MORA', 'El cliente tiene una deuda vencida o en mora: debe regularizarla antes de comprar')
   if (draft.items.length === 0) throw new ApiError('SIN_ITEMS', 'Agrega al menos un ítem')
+  for (const it of draft.items) {
+    const item = db.items.find((i) => i.id === it.itemId && i.tiendaId === cli.tiendaId)
+    if (!item || item.estado !== 'ACTIVO') throw new ApiError('ITEM_NO_DISPONIBLE', `${it.nombre} ya no está disponible`)
+    if (item.tipo === 'PRODUCTO' && it.cantidad > item.stock) throw new ApiError('SIN_STOCK', `Stock insuficiente de ${it.nombre}`)
+    if (!item.modalidades.includes(draft.modalidad)) throw new ApiError('MODALIDAD', `${it.nombre} no permite esta modalidad`)
+  }
   const total = sumMoney(draft.items.map((i) => i.subtotal))
   if (gtMoney(total, toCliente(cli).creditoDisponible)) {
     throw new ApiError('LIMITE_EXCEDIDO', 'Supera el crédito disponible')
@@ -337,7 +309,7 @@ export const mockApi: Api = {
       const { nombres, apellidos, correo, celular, negocio, ruc, rubro, ciudad, distrito, direccion, password } = input
       db.postulaciones.push({
         id: nextId('p'),
-        fecha: toISO(new Date()),
+        fecha: todayISO(),
         nombres, apellidos, dni, correo, celular, negocio, ruc: ruc || undefined, rubro, ciudad, distrito, direccion, password,
       })
       save()
@@ -544,18 +516,19 @@ export const mockApi: Api = {
       const cli = clienteDeTienda(draft.clienteId)
       await delay(600)
       validarDraft(cli, draft)
-      return simulacionIlustrativa(cli, draft)
+      return simulacion(cli, draft)
     },
     async registrar(draft) {
       const tiendaId = tiendaActual()
       const cli = clienteDeTienda(draft.clienteId)
       await delay(600)
       validarDraft(cli, draft)
-      const sim = simulacionIlustrativa(cli, draft)
+      const sim = simulacion(cli, draft)
       const compra: MockCompra = {
         id: nextId('k'),
         tiendaId,
         clienteId: cli.id,
+        condiciones: clone(cli.condiciones),
         fecha: draft.fecha,
         items: draft.items,
         total: sim.capital,
@@ -567,6 +540,7 @@ export const mockApi: Api = {
         fechaPago: sim.fechaPago,
         periodoGracia: sim.periodoGracia,
         cuota: sim.cuota,
+        interesPrevio: sim.interesPrevio,
         cronograma: sim.cronograma.map(({ estado: _e, ...q }) => q),
         cuotasPagadas: 0,
       }

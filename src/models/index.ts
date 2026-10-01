@@ -121,6 +121,11 @@ export interface CondicionesFinancieras {
   /** Solo aplica a tasa nominal */
   capitalizacion?: Capitalizacion
   tasa: Rate
+  /** La tasa moratoria también puede ser nominal o efectiva, con su propio período */
+  tipoTasaMoratoria: TipoTasa
+  periodoTasaMoratoria: PeriodoTasa
+  /** Solo aplica a tasa moratoria nominal */
+  capitalizacionMoratoria?: Capitalizacion
   tasaMoratoria: Rate
   limiteCredito: Money
   maxMeses: number
@@ -194,8 +199,14 @@ export interface Simulacion {
   fechaCompra: ISODate
   fechaCorte: ISODate
   fechaPago: ISODate
-  /** Días de gracia entre la compra y el inicio del cronograma */
+  /** Días comerciales (30/360) entre la compra y la fecha de pago */
   periodoGracia: number
+  /** En meses: interés de ese período, capitalizado antes de calcular las cuotas */
+  interesPrevio: Money
+  /** Interés total de la compra */
+  interes: Money
+  /** Total a pagar: capital + interés */
+  total: Money
   cuota: Money
   cronograma: Cuota[]
 }
