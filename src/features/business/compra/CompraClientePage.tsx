@@ -39,7 +39,7 @@ export default function CompraClientePage() {
             <span className="flex-1 text-[17px] font-semibold text-text">Nuevo cliente</span>
             <ChevronRight className="size-5 text-kipu-dark" strokeWidth={2.25} aria-hidden />
           </Link>
-          <SearchField value={q} onChange={setQ} placeholder="Nombre o documento" label="Buscar cliente" />
+          <SearchField value={q} onChange={setQ} placeholder="Nombre o DNI" label="Buscar cliente" />
         </div>
       }
       footer={

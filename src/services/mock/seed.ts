@@ -18,7 +18,7 @@ export interface MockCargos {
   diasMora: number
 }
 
-export type MockCliente = Omit<Cliente, 'deuda' | 'creditoDisponible' | 'estado'> & {
+export type MockCliente = Omit<Cliente, 'deuda' | 'creditoDisponible' | 'estado' | 'cumplido'> & {
   tiendaId: string
   cargos: MockCargos
 }
@@ -53,7 +53,7 @@ export interface MockDb {
   postulaciones: MockPostulacion[]
 }
 
-export const DB_VERSION = 7
+export const DB_VERSION = 8
 
 function isoOffset(days: number): string {
   const d = new Date()
@@ -159,6 +159,13 @@ export function createSeed(): MockDb {
           { numero: 2, fechaVencimiento: isoOffset(54), cuota: '83.46', interes: '3.59', amortizacion: '79.87', saldo: '79.86' },
           { numero: 3, fechaVencimiento: isoOffset(84), cuota: '83.45', interes: '3.59', amortizacion: '79.86', saldo: '0.00' },
         ],
+      },
+      // Luis Ramos ya pagó su deuda: cliente cumplido
+      {
+        tiendaId: 't-1', id: 'k-6', clienteId: 'c-3', fecha: isoOffset(-70), moneda: 'PEN', modalidad: 'AL_CORTE', estado: 'PAGADA',
+        items: [{ itemId: 'i-1', nombre: 'Arroz extra', tipo: 'PRODUCTO', cantidad: 1, precioCredito: '24.00', subtotal: '24.00' }],
+        total: '24.00', fechaCorte: isoOffset(-50), fechaPago: isoOffset(-40), periodoGracia: 20, cuota: '24.00', cuotasPagadas: 1,
+        cronograma: [{ numero: 1, fechaVencimiento: isoOffset(-40), cuota: '24.00', interes: '0.00', amortizacion: '24.00', saldo: '0.00' }],
       },
       {
         tiendaId: 't-2', id: 'k-4', clienteId: 'c-5', fecha: isoOffset(-5), moneda: 'PEN', modalidad: 'AL_CORTE', estado: 'VIGENTE',

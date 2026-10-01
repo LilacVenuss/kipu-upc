@@ -146,6 +146,8 @@ export interface Cliente {
   deuda: Money
   creditoDisponible: Money
   estado: EstadoCliente
+  /** Al día y ya terminó de pagar al menos una deuda en esta tienda (se marca con estrella) */
+  cumplido: boolean
 }
 
 export type ClienteInput = Pick<Cliente, 'nombres' | 'apellidos' | 'fechaNacimiento' | 'documento' | 'telefono' | 'direccion' | 'condiciones'>

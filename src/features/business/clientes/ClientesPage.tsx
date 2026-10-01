@@ -1,4 +1,4 @@
-import { UserPlus, Users } from 'lucide-react'
+import { Star, Users } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { useClientes } from '@/services/queries'
 import { Avatar } from '@/shared/components/KipuLogo'
@@ -7,7 +7,6 @@ import { Money } from '@/shared/components/Money'
 import { EmptyState, QueryView } from '@/shared/components/States'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { ScreenLayout } from '@/shared/layouts/ScreenLayout'
-import { ButtonLink, Fab } from '@/shared/ui/Button'
 import { SearchField } from '@/shared/ui/inputs'
 
 export default function ClientesPage() {
@@ -15,30 +14,25 @@ export default function ClientesPage() {
   const query = useClientes(useDeferredValue(q))
 
   return (
-    <ScreenLayout title="Clientes" large header={<SearchField value={q} onChange={setQ} placeholder="Nombre o documento" label="Buscar cliente" />}>
+    <ScreenLayout title="Clientes" large header={<SearchField value={q} onChange={setQ} placeholder="Nombre o DNI" label="Buscar cliente" />}>
       <QueryView query={query}>
         {(clientes) =>
           clientes.length === 0 ? (
-            <EmptyState
-              icon={Users}
-              title={q ? 'Sin resultados' : 'Sin clientes'}
-              action={
-                !q && (
-                  <ButtonLink to="/negocio/clientes/nuevo" icon={UserPlus} variant="secondary">
-                    Registrar cliente
-                  </ButtonLink>
-                )
-              }
-            />
+            <EmptyState icon={Users} title={q ? 'Sin resultados' : 'Sin clientes'} />
           ) : (
-            <ul className="space-y-3 pb-20">
+            <ul className="space-y-3">
               {clientes.map((c, i) => (
                 <ListItem
                   key={c.id}
                   index={i}
                   to={`/negocio/clientes/${c.id}`}
                   leading={<Avatar name={c.nombre} />}
-                  title={c.nombre}
+                  title={
+                    <span className="flex items-center gap-1.5">
+                      <span className="truncate">{c.nombre}</span>
+                      {c.cumplido && <Star className="size-4.5 shrink-0 fill-[#F59E0B] text-[#F59E0B]" role="img" aria-label="Pagó su deuda y está al día" />}
+                    </span>
+                  }
                   subtitle={<span className="num">{c.documento}</span>}
                   trailing={
                     <>
@@ -52,7 +46,6 @@ export default function ClientesPage() {
           )
         }
       </QueryView>
-      <Fab to="/negocio/clientes/nuevo" label="Registrar" icon={UserPlus} />
     </ScreenLayout>
   )
 }

@@ -129,11 +129,13 @@ function desglose(cli: MockCliente): DesgloseDeuda {
 function toCliente(cli: MockCliente): Cliente {
   const d = desglose(cli)
   const { tiendaId: _t, cargos: _c, ...rest } = cli
+  const alDia = !gtMoney(d.total, '0')
   return clone({
     ...rest,
     deuda: d.total,
     creditoDisponible: toMoney(Decimal.max(0, new Decimal(cli.condiciones.limiteCredito).minus(d.capital))),
-    estado: d.diasMora > 0 ? 'EN_MORA' : gtMoney(d.total, '0') ? 'CON_DEUDA' : 'AL_DIA',
+    estado: d.diasMora > 0 ? 'EN_MORA' : alDia ? 'AL_DIA' : 'CON_DEUDA',
+    cumplido: alDia && db.compras.some((c) => c.clienteId === cli.id && c.estado === 'PAGADA'),
   })
 }
 
