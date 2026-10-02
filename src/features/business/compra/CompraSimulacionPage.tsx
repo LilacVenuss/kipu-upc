@@ -21,7 +21,7 @@ export default function CompraSimulacionPage() {
 
   const payload: CompraDraft | null =
     draft.cliente && draft.modalidad && draft.items.length > 0
-      ? { clienteId: draft.cliente.id, fecha: draft.fecha, items: draft.items, modalidad: draft.modalidad, plazoMeses: draft.plazoMeses ?? undefined }
+      ? { clienteId: draft.cliente.id, clienteNuevo: draft.clienteNuevo ?? undefined, fecha: draft.fecha, items: draft.items, modalidad: draft.modalidad, plazoMeses: draft.plazoMeses ?? undefined }
       : null
 
   const { simulacion, setSimulacion } = draft

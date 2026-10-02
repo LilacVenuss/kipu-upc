@@ -21,7 +21,7 @@ export default function CompraItemsPage() {
   const [q, setQ] = useState('')
   const catalogo = useCatalogo({ tipo, q: useDeferredValue(q), soloActivos: true })
   // Crédito disponible actualizado desde el servicio
-  const clienteQuery = useCliente(draft.cliente?.id)
+  const clienteQuery = useCliente(draft.clienteNuevo ? undefined : draft.cliente?.id)
 
   if (!draft.cliente) return <Navigate to="/negocio/compra/cliente" replace />
 

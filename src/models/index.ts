@@ -170,6 +170,8 @@ export interface CompraItem {
 
 export interface CompraDraft {
   clienteId: string
+  /** Cliente registrado dentro de la compra: no existe hasta registrar la compra (entonces se ignora `clienteId`) */
+  clienteNuevo?: ClienteInput
   fecha: ISODate
   items: CompraItem[]
   modalidad: ModalidadCredito

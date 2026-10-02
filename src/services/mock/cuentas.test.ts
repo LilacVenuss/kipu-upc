@@ -63,6 +63,24 @@ describe('cuentas por DNI', () => {
     await expect(api.compras.registrar({ clienteId: 'c-3', fecha: fecha, items: [item], modalidad: 'AL_CORTE' })).rejects.toMatchObject({ code: 'CLIENTE_EN_MORA' })
   })
 
+  it('un cliente nuevo dentro de la compra solo se guarda al registrar la compra', async () => {
+    await entrar({ usuario: '41526374', password: 'kipu123', rol: 'ADMIN_NEGOCIO' })
+    const { id: _id, nombre: _n, deuda: _d, creditoDisponible: _c, estado: _e, cumplido: _k, ...base } = await api.clientes.get('c-2')
+    const clienteNuevo = { ...base, nombres: 'Pedro', apellidos: 'Nuevo', documento: '77778888' }
+    const item = { itemId: 'i-3', nombre: 'Leche evaporada', tipo: 'PRODUCTO' as const, cantidad: 1, precioCredito: '4.60', subtotal: '4.60' }
+    const draft = { clienteId: 'nuevo', clienteNuevo, fecha: '2026-10-01', items: [item], modalidad: 'AL_CORTE' as const }
+    const antes = (await api.clientes.list()).length
+
+    await api.compras.simular(draft)
+    expect((await api.clientes.list()).length).toBe(antes)
+
+    const compra = await api.compras.registrar(draft)
+    const creado = (await api.clientes.list('77778888'))[0]
+    expect(creado?.id).toBe(compra.clienteId)
+    // Repetir el DNI ya registrado en esta tienda falla
+    await expect(api.compras.simular({ ...draft, clienteNuevo: { ...clienteNuevo, documento: '70123456' } })).rejects.toMatchObject({ code: 'DOCUMENTO_EXISTE' })
+  })
+
   it('editar las condiciones del cliente no cambia compras ya registradas', async () => {
     await entrar({ usuario: '41526374', password: 'kipu123', rol: 'ADMIN_NEGOCIO' })
     const item = { itemId: 'i-3', nombre: 'Leche evaporada', tipo: 'PRODUCTO' as const, cantidad: 1, precioCredito: '4.60', subtotal: '4.60' }

@@ -2,6 +2,7 @@ import { Check, ChevronRight, Plus, Users } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useCompraDraft } from '@/app/stores/compraDraft'
+import type { Cliente } from '@/models'
 import { useClientes } from '@/services/queries'
 import { Avatar } from '@/shared/components/KipuLogo'
 import { Money, Rate } from '@/shared/components/Money'
@@ -14,14 +15,16 @@ import { gtMoney } from '@/shared/lib/decimal'
 import { formatShortDate, todayISO } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/Button'
 import { SearchField } from '@/shared/ui/inputs'
+import { ResumenClienteSheet } from './ResumenClienteSheet'
 import { CancelarCompra, CompraStepper } from './shared'
 
 export default function CompraClientePage() {
   const [q, setQ] = useState('')
   const query = useClientes(useDeferredValue(q))
-  const { cliente, setCliente } = useCompraDraft()
+  const { cliente, setCliente, clienteNuevo } = useCompraDraft()
   const navigate = useNavigate()
   const hoy = todayISO()
+  const [resumen, setResumen] = useState<Cliente | null>(null)
 
   return (
     <ScreenLayout
@@ -52,6 +55,23 @@ export default function CompraClientePage() {
         </Button>
       }
     >
+      {/* Cliente nuevo pendiente: elegido, pero se crea recién al registrar la compra */}
+      {clienteNuevo && cliente && (
+        <Link
+          to="/negocio/clientes/nuevo"
+          state={{ desdeCompra: true }}
+          className="pressable mb-3 flex items-center gap-3.5 rounded-card bg-surface p-4 shadow-card ring-2 ring-primary-strong ring-inset"
+        >
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-strong text-white" aria-hidden>
+            <Check className="size-5" strokeWidth={2.75} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[17px] font-semibold">{cliente.nombre}</span>
+            <span className="block text-sm text-muted">Cliente nuevo · se guarda al registrar la compra</span>
+          </span>
+          <span className="text-sm font-semibold text-link">Editar</span>
+        </Link>
+      )}
       <QueryView query={query}>
         {(clientes) =>
           clientes.length === 0 ? (
@@ -66,7 +86,7 @@ export default function CompraClientePage() {
                 const bloqueado = enMora || sinCredito
                 const ciclo = cicloDeCompra(hoy, c.condiciones.diaCorte, c.condiciones.diaPago)
                 return (
-                  <li key={c.id} className="rise" style={{ '--i': i } as React.CSSProperties}>
+                  <li key={c.id} className="rise relative" style={{ '--i': i } as React.CSSProperties}>
                     <button
                       type="button"
                       role="radio"
@@ -74,7 +94,7 @@ export default function CompraClientePage() {
                       disabled={bloqueado}
                       onClick={() => setCliente(c)}
                       className={cn(
-                        'pressable flex w-full items-center gap-3.5 rounded-card bg-surface p-4 text-left shadow-card ring-inset disabled:pointer-events-none',
+                        'pressable flex w-full items-center gap-3.5 rounded-card bg-surface p-4 pr-16 text-left shadow-card ring-inset disabled:pointer-events-none',
                         sel ? 'ring-2 ring-primary-strong' : 'ring-1 ring-transparent',
                         bloqueado && 'opacity-70',
                       )}
@@ -111,7 +131,15 @@ export default function CompraClientePage() {
                           </>
                         )}
                       </span>
-                      {!bloqueado && <ChevronRight className="size-5 shrink-0 text-muted" strokeWidth={2} aria-hidden />}
+                    </button>
+                    {/* La flecha abre las condiciones pactadas (solo lectura); tocar la fila elige al cliente */}
+                    <button
+                      type="button"
+                      aria-label={`Ver condiciones de ${c.nombre}`}
+                      onClick={() => setResumen(c)}
+                      className="pressable absolute top-1/2 right-2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-kipu-dark hover:bg-surface-soft"
+                    >
+                      <ChevronRight className="size-5" strokeWidth={2.25} aria-hidden />
                     </button>
                   </li>
                 )
@@ -120,6 +148,7 @@ export default function CompraClientePage() {
           )
         }
       </QueryView>
+      <ResumenClienteSheet cliente={resumen} onClose={() => setResumen(null)} />
     </ScreenLayout>
   )
 }

@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router'
 import { useCompraDraft } from '@/app/stores/compraDraft'
 import { z } from 'zod'
 import type { Cliente, ClienteInput } from '@/models'
+import { api } from '@/services'
 import { useCliente, useGuardarCliente } from '@/services/queries'
 import { QueryView } from '@/shared/components/States'
 import { ScreenLayout } from '@/shared/layouts/ScreenLayout'
@@ -160,22 +161,35 @@ function TasaFields({ form, titulo, info, campos }: { form: UseFormReturn<Values
 
 function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnType<typeof useGuardarCliente> }) {
   const navigate = useNavigate()
-  const desdeCompra = (useLocation().state as { desdeCompra?: boolean } | null)?.desdeCompra === true
-  const setClienteCompra = useCompraDraft((s) => s.setCliente)
-  const form = useForm<Values>({ resolver: zodResolver(schemaFor()), mode: 'onTouched', defaultValues: toValues(cliente) })
+  const desdeCompra = useDesdeCompra() && !cliente
+  const setClienteNuevo = useCompraDraft((s) => s.setClienteNuevo)
+  // Si vuelve a "Nuevo cliente" en la misma compra, el formulario conserva lo que ya llenó
+  const pendiente = useCompraDraft((s) => (s.clienteNuevo ? s.cliente : null))
+  const form = useForm<Values>({
+    resolver: zodResolver(schemaFor()),
+    mode: 'onTouched',
+    defaultValues: toValues(cliente ?? (desdeCompra ? pendiente ?? undefined : undefined)),
+  })
   const { errors } = form.formState
   const reg = form.register
   const moneda = form.watch('moneda')
 
   const submit = form.handleSubmit(async (v) => {
     try {
+      // Desde "Registrar compra" no se guarda nada: el cliente se crea junto con la compra al registrarla
+      if (desdeCompra) {
+        const repetido = (await api.clientes.list(v.documento)).some((c) => c.documento === v.documento)
+        if (repetido) {
+          form.setError('documento', { message: 'Este documento ya es cliente de la tienda; elígelo en la lista' })
+          return
+        }
+        setClienteNuevo(toInput(v))
+        navigate('/negocio/compra/items', { replace: true })
+        return
+      }
       const c = await guardar.mutateAsync(toInput(v))
       toast.success(cliente ? 'Cambios guardados' : 'Cliente registrado')
-      // Registrado desde "Registrar compra": vuelve a la compra con el cliente ya elegido
-      if (desdeCompra) {
-        setClienteCompra(c)
-        navigate('/negocio/compra/items', { replace: true })
-      } else navigate(`/negocio/clientes/${c.id}`, { replace: true })
+      navigate(`/negocio/clientes/${c.id}`, { replace: true })
     } catch (e) {
       applyApiError(e, form.setError)
     }
@@ -268,20 +282,29 @@ function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnT
   )
 }
 
+/** Abierto con "Nuevo cliente" dentro de Registrar compra */
+function useDesdeCompra() {
+  return (useLocation().state as { desdeCompra?: boolean } | null)?.desdeCompra === true
+}
+
 export default function ClienteFormPage() {
   const { clienteId } = useParams()
   const query = useCliente(clienteId)
   const guardar = useGuardarCliente(clienteId)
   const editando = !!clienteId
+  const desdeCompra = useDesdeCompra() && !editando
 
   return (
     <ScreenLayout
-      title={editando ? 'Editar cliente' : 'Registrar cliente'}
-      back={editando ? `/negocio/clientes/${clienteId}` : '/negocio/clientes'}
+      title={editando ? 'Editar cliente' : desdeCompra ? 'Nuevo cliente' : 'Registrar cliente'}
+      back={editando ? `/negocio/clientes/${clienteId}` : desdeCompra ? '/negocio/compra/cliente' : '/negocio/clientes'}
       footer={
-        <Button type="submit" form={FORM_ID} loading={guardar.isPending} disabled={editando && !query.data}>
-          {editando ? 'Guardar cambios' : 'Registrar cliente'}
-        </Button>
+        <div className="space-y-2">
+          {desdeCompra && <p className="px-1 text-center text-sm text-muted">Se guardará al registrar la compra.</p>}
+          <Button type="submit" form={FORM_ID} loading={guardar.isPending} disabled={editando && !query.data}>
+            {editando ? 'Guardar cambios' : desdeCompra ? 'Continuar con la compra' : 'Registrar cliente'}
+          </Button>
+        </div>
       }
     >
       {editando ? (

@@ -204,6 +204,77 @@
   }
 }
 
+/* Compra registrada (mockup del usuario): el robot sube rápido (0.5 s) y se asienta despacio (0.7 s) seguido del detalle, y queda flotando */
+@keyframes exito-salta {
+  0% {
+    opacity: 0;
+    transform: translateY(300px) scale(1.2);
+  }
+  10% {
+    opacity: 1;
+  }
+  41% {
+    opacity: 1;
+    transform: translateY(-8px);
+  }
+  69% {
+    transform: translateY(4px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes exito-flota {
+  to {
+    transform: translateY(-6px);
+  }
+}
+@keyframes exito-halo {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.exito-robot {
+  transform-origin: 50% 100%;
+  animation:
+    exito-salta 1250ms 100ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    exito-flota 2.6s 1400ms ease-in-out infinite alternate;
+}
+.exito-halo {
+  animation: exito-halo 800ms 600ms var(--ease-out-strong) both;
+}
+/* El detalle sube junto con el robot, con el mismo rebote y un poco detrás (efecto de arrastre) */
+@keyframes exito-acompana {
+  0% {
+    opacity: 0;
+    transform: translateY(260px);
+  }
+  10% {
+    opacity: 1;
+  }
+  41% {
+    opacity: 1;
+    transform: translateY(-10px);
+  }
+  69% {
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.exito-sube {
+  animation: exito-acompana 1250ms var(--d, 0ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes exito-entra {
+  from {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -214,6 +285,14 @@
   .sheet,
   .sheet:not([open]) {
     transform: none;
+  }
+  /* Compra registrada: misma secuencia con fundidos; sin saltar ni flotar */
+  .exito-robot,
+  .exito-halo {
+    animation: exito-entra 400ms 100ms ease-out both !important;
+  }
+  .exito-sube {
+    animation: exito-entra 300ms var(--d, 0ms) ease-out both !important;
   }
   /* Bienvenida: sin flotación ni zoom */
   .intro-float,

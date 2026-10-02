@@ -26,7 +26,7 @@ export default function CompraModalidadPage() {
   const productos = useCatalogo({ tipo: "PRODUCTO", soloActivos: true });
   const servicios = useCatalogo({ tipo: "SERVICIO", soloActivos: true });
   // Crédito disponible actualizado desde el servicio
-  const clienteQuery = useCliente(draft.cliente?.id);
+  const clienteQuery = useCliente(draft.clienteNuevo ? undefined : draft.cliente?.id);
 
   if (!draft.cliente) return <Navigate to="/negocio/compra/cliente" replace />;
   if (draft.items.length === 0)

@@ -6,6 +6,7 @@ import { getSesion } from '@/app/stores/session'
 import {
   ApiError,
   type Cliente,
+  type ClienteInput,
   type Compra,
   type CompraDraft,
   type Cuota,
@@ -174,6 +175,14 @@ function misRegistros(): MockCliente[] {
 
 const nombreTienda = (tiendaId: string) => db.tiendas.find((t) => t.id === tiendaId)?.nombre ?? ''
 const conTienda = (c: MockCompra): Compra => ({ ...toCompra(c), tienda: nombreTienda(c.tiendaId) })
+
+/** Arma un cliente de la tienda sin guardarlo; falla si el documento ya está registrado en ella. */
+function nuevoCliente(input: ClienteInput, tiendaId: string, id: string): MockCliente {
+  if (db.clientes.some((c) => c.tiendaId === tiendaId && c.documento === input.documento)) {
+    throw new ApiError('DOCUMENTO_EXISTE', 'Documento ya registrado', { documento: 'Documento ya registrado' })
+  }
+  return { ...clone(input), nombre: `${input.nombres} ${input.apellidos}`, id, tiendaId, cargos: { mora: '0.00', diasMora: 0 } }
+}
 
 function clienteDeTienda(id: string): MockCliente {
   const tiendaId = tiendaActual()
@@ -486,10 +495,7 @@ export const mockApi: Api = {
     async create(input) {
       const tiendaId = tiendaActual()
       await delay(450)
-      if (db.clientes.some((c) => c.tiendaId === tiendaId && c.documento === input.documento)) {
-        throw new ApiError('DOCUMENTO_EXISTE', 'Documento ya registrado', { documento: 'Documento ya registrado' })
-      }
-      const cli: MockCliente = { ...input, nombre: `${input.nombres} ${input.apellidos}`, id: nextId('c'), tiendaId, cargos: { mora: '0.00', diasMora: 0 } }
+      const cli = nuevoCliente(input, tiendaId, nextId('c'))
       db.clientes.push(cli)
       save()
       return toCliente(cli)
@@ -513,16 +519,19 @@ export const mockApi: Api = {
 
   compras: {
     async simular(draft) {
-      const cli = clienteDeTienda(draft.clienteId)
+      // Un cliente nuevo se valida pero no se guarda: simular nunca registra nada
+      const cli = draft.clienteNuevo ? nuevoCliente(draft.clienteNuevo, tiendaActual(), 'nuevo') : clienteDeTienda(draft.clienteId)
       await delay(600)
       validarDraft(cli, draft)
       return simulacion(cli, draft)
     },
     async registrar(draft) {
       const tiendaId = tiendaActual()
-      const cli = clienteDeTienda(draft.clienteId)
+      const cli = draft.clienteNuevo ? nuevoCliente(draft.clienteNuevo, tiendaId, nextId('c')) : clienteDeTienda(draft.clienteId)
       await delay(600)
       validarDraft(cli, draft)
+      // El cliente nuevo se crea recién aquí, junto con su primera compra
+      if (draft.clienteNuevo) db.clientes.push(cli)
       const sim = simulacion(cli, draft)
       const compra: MockCompra = {
         id: nextId('k'),
