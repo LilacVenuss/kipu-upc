@@ -227,11 +227,11 @@ export default function CatalogItemFormPage() {
 
   return (
     <ScreenLayout
-      title={editando ? 'Editar' : 'Registrar'}
+      title={editando ? 'Editar' : `Registrar ${tipoInicial === 'SERVICIO' ? 'servicio' : 'producto'}`}
       back={`/negocio/catalogo?tipo=${query.data?.tipo ?? tipoInicial}`}
       footer={
         <Button type="submit" form={FORM_ID} loading={guardar.isPending} disabled={editando && !query.data}>
-          {editando ? 'Guardar cambios' : 'Registrar'}
+          {editando ? 'Guardar cambios' : `Registrar ${tipoInicial === 'SERVICIO' ? 'servicio' : 'producto'}`}
         </Button>
       }
     >
@@ -249,6 +249,7 @@ export default function CatalogItemFormPage() {
                 open={confirmar}
                 onClose={() => setConfirmar(false)}
                 title={`¿Seguro que quieres eliminar ${item.nombre}?`}
+                confirmLabel="Eliminar"
                 icon={<Trash2 className="size-6 text-danger" strokeWidth={2} aria-hidden />}
                 loading={eliminar.isPending}
                 tone="danger"

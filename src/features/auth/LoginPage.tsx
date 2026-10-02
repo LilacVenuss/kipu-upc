@@ -112,12 +112,7 @@ export default function LoginPage() {
           <Field label="Contraseña" error={errors.password?.message}>
             {(a) => <PasswordInput {...a} placeholder="Ingresa tu contraseña" autoComplete="current-password" {...form.register('password')} />}
           </Field>
-          {/* Recuperación de contraseña: se hará funcional más adelante */}
-          <div className="mt-2 flex justify-end">
-            <button type="button" className="text-sm font-semibold text-primary-strong underline underline-offset-2">
-              ¿Olvidaste tu contraseña?
-            </button>
-          </div>
+          {/* "¿Olvidaste tu contraseña?" vuelve cuando la recuperación funcione (hoy no hacía nada) */}
         </div>
 
         <Captcha checked={noRobot} onChange={(e) => setNoRobot(e.target.checked)} />
@@ -151,7 +146,7 @@ export default function LoginPage() {
         <span className="h-px flex-1 bg-line" aria-hidden />
         <p className="text-muted">
           ¿No tienes cuenta?{' '}
-          <Link to="/registro" className="font-semibold text-primary-strong">
+          <Link to="/registro" className="inline-block py-3 -my-3 font-semibold text-link underline underline-offset-2">
             Regístrate
           </Link>
         </p>

@@ -119,7 +119,7 @@ export default function IntroPage() {
                   n === mensaje ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-1.5 opacity-0',
                 )}
               >
-                <span className="inline-flex h-6 items-center rounded-full bg-kipu-mint px-3 text-[11px] font-bold tracking-[0.08em] text-kipu-dark">
+                <span className="inline-flex h-6 items-center rounded-full bg-kipu-mint px-3 text-xs font-bold tracking-[0.06em] text-kipu-dark">
                   {mo.badge}
                 </span>
                 <span className="mt-2 block text-[26px] leading-[1.15] font-extrabold tracking-tight text-kipu-dark">{mo.titulo}</span>

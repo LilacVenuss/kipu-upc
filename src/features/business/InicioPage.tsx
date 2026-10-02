@@ -119,7 +119,7 @@ function ProximosPagos({ pagos, moneda }: { pagos: ProximoPago[]; moneda: Moneda
         <h2 id="proximos-pagos" className="flex-1 text-[17px] font-bold text-text">
           Próximos pagos
         </h2>
-        <Link to="/negocio/cobros" className="-mr-2 inline-flex h-11 items-center gap-0.5 rounded-full px-2 text-sm font-semibold text-primary-strong">
+        <Link to="/negocio/cobros" className="-mr-2 inline-flex h-11 items-center gap-0.5 rounded-full px-2 text-sm font-semibold text-link">
           Ver todos
           <ChevronRight className="size-4" strokeWidth={2.25} aria-hidden />
         </Link>
@@ -196,11 +196,10 @@ export default function InicioPage() {
             </span>
           </Link>
 
-          {/* Rol, en naranja (#C2410C pasa AA sobre el fondo claro), justo encima del robot */}
           {/* Robot con la etiqueta encima, en una sola columna para que nunca se crucen */}
           <div className="pointer-events-none absolute -right-3 -bottom-3 flex w-[56%] flex-col items-end gap-2">
             {/* Etiqueta del rol (texto informativo, no es un botón) */}
-            <p className="mr-3 rounded-full bg-[#FFEDD5] px-3.5 py-1.5 text-[14px] font-bold whitespace-nowrap text-[#C2410C] shadow-[0_6px_14px_rgb(194_65_12/0.15)] ring-1 ring-[#FED7AA] ring-inset">
+            <p className="mr-3 rounded-full bg-rol-negocio-soft px-3.5 py-1.5 text-sm font-bold whitespace-nowrap text-rol-negocio shadow-[0_6px_14px_rgb(154_52_18/0.15)] ring-1 ring-[#FED7AA] ring-inset">
               Administrador de negocio
             </p>
             <img src="/negocio-robot.webp" alt="" width={493} height={654} className="h-auto max-h-[290px] w-full object-contain object-right-bottom select-none" />

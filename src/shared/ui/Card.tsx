@@ -22,7 +22,7 @@ export function CardLink({ className, index, style, ...rest }: LinkProps & { ind
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mt-7 mb-3 flex items-center justify-between gap-3 px-1">
-      <h2 className="text-[15px] font-bold text-text">{children}</h2>
+      <h2 className="text-lg leading-snug font-bold text-text">{children}</h2>
       {action}
     </div>
   )

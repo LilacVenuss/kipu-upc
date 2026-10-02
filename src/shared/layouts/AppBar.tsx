@@ -40,6 +40,7 @@ export function AppBar({ transparente = false }: { transparente?: boolean }) {
         open={confirmar}
         onClose={() => setConfirmar(false)}
         title="¿Seguro que quieres cerrar sesión?"
+        confirmLabel="Cerrar sesión"
         icon={<LogOut className="size-6" strokeWidth={2} aria-hidden />}
         loading={saliendo}
         onConfirm={async () => {

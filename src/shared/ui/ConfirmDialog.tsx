@@ -8,7 +8,8 @@ interface ConfirmDialogProps {
   onConfirm: () => void
   title: string
   icon?: ReactNode
-  confirmLabel?: string
+  /** Repite la acción (p. ej. "Eliminar"), nunca "Sí" */
+  confirmLabel: string
   cancelLabel?: string
   loading?: boolean
   /** 'danger' para acciones destructivas */
@@ -19,14 +20,18 @@ interface ConfirmDialogProps {
  * Ventana emergente centrada sobre <dialog> nativo: foco atrapado, Esc cierra y el foco vuelve al disparador.
  * Entrada desde scale(0.95) + opacidad (estilos .dialog en styles/index.css).
  */
-export function ConfirmDialog({ open, onClose, onConfirm, title, icon, confirmLabel = 'Sí', cancelLabel = 'No', loading, tone = 'primary' }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onClose, onConfirm, title, icon, confirmLabel, cancelLabel = 'Cancelar', loading, tone = 'primary' }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
   useEffect(() => {
     const d = ref.current
     if (!d) return
-    if (open && !d.open) d.showModal()
+    if (open && !d.open) {
+      d.showModal()
+      // showModal enfoca el primer botón (la acción); para no confirmar por accidente, el foco va a Cancelar
+      d.querySelector<HTMLButtonElement>('[data-cancelar]')?.focus()
+    }
     if (!open && d.open) d.close()
   }, [open])
 
@@ -54,12 +59,13 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, icon, confirmLa
         <h2 id={titleId} className="text-lg leading-snug font-bold text-kipu-dark">
           {title}
         </h2>
-        <div className="mt-6 grid grid-cols-2 gap-3">
-          <Button variant="secondary" onClick={onClose} disabled={loading} autoFocus>
-            {cancelLabel}
-          </Button>
+        {/* Mismo orden que ConfirmSheet: la acción arriba, cancelar debajo (el foco empieza en cancelar) */}
+        <div className="mt-6 flex flex-col gap-2">
           <Button variant={tone} onClick={onConfirm} loading={loading}>
             {confirmLabel}
+          </Button>
+          <Button variant="secondary" onClick={onClose} disabled={loading} data-cancelar>
+            {cancelLabel}
           </Button>
         </div>
       </div>

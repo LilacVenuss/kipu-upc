@@ -40,7 +40,7 @@ export function ScreenLayout({ title, back, actions, header, footer, large, titl
         <AppBar />
         {large ? (
           <div className="flex min-h-14 items-center gap-3 px-1 pt-3 pb-1">
-            <h1 className="min-w-0 flex-1 truncate text-[28px] font-extrabold tracking-tight text-kipu-dark">{title}</h1>
+            <h1 className="min-w-0 flex-1 truncate text-[28px] font-extrabold tracking-tight text-[var(--acento,var(--color-kipu-dark))]">{title}</h1>
             {titleAside}
             {actions && <div className="-mr-2.5 flex items-center gap-1">{actions}</div>}
           </div>

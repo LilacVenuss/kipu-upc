@@ -27,7 +27,7 @@ const DOCS = {
 export function AceptarTerminos({ error, ...rest }: InputHTMLAttributes<HTMLInputElement> & { error?: string; ref?: Ref<HTMLInputElement> }) {
   const id = useId()
   const [abierto, setAbierto] = useState<keyof typeof DOCS | null>(null)
-  const enlace = 'font-semibold text-primary-strong underline underline-offset-2'
+  const enlace = 'inline-block py-3 -my-3 font-semibold text-link underline underline-offset-2'
 
   return (
     <div>

@@ -35,6 +35,15 @@
   --color-neutral: #56615b;
   --color-neutral-soft: #f1f3f0;
 
+  /* Acento de cada rol (identidad; las acciones siguen en verde Kipu).
+     El naranja del negocio es más oscuro y tostado que danger (#c2410c) para no leerse como alerta. */
+  --color-rol-sistema: #1d4ed8;
+  --color-rol-sistema-soft: #dbeafe;
+  --color-rol-negocio: #9a3412;
+  --color-rol-negocio-soft: #ffedd5;
+  --color-rol-cliente: #5b21b6;
+  --color-rol-cliente-soft: #ede9fe;
+
   --radius-field: 16px;
   --radius-card: 24px;
 

@@ -48,7 +48,7 @@ export default function CatalogoPage() {
               action={
                 !q && (
                   <ButtonLink to={nuevo} icon={Plus} variant="secondary">
-                    Registrar
+                    {tipo === 'PRODUCTO' ? 'Registrar producto' : 'Registrar servicio'}
                   </ButtonLink>
                 )
               }
@@ -79,7 +79,7 @@ export default function CatalogoPage() {
           )
         }
       </QueryView>
-      <Fab to={nuevo} label="Registrar" icon={Plus} />
+      <Fab to={nuevo} label={tipo === 'PRODUCTO' ? 'Registrar producto' : 'Registrar servicio'} icon={Plus} />
     </ScreenLayout>
   )
 }

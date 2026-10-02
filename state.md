@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-01 (cambios sin commit: se quitó la animación de compra registrada).
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-01 (cambios sin commit: animación quitada + arreglos de la revisión impeccable).
 
 ## Contexto
 
@@ -62,6 +62,7 @@
 | `e3486e1` | **Bloqueo por deuda vencida**: el cliente queda "En mora" (y no puede comprar a crédito en esa tienda) si tiene cualquier cuota vencida sin pagar, aunque aún no tenga interés moratorio cargado (`desglose`: días de mora desde la cuota vencida más antigua, 30/360). Prueba en `cuentas.test.ts` |
 | `e3486e1` | **Detalles de la compra** (revisión de otra IA): Ítems muestra "Crédito S/ X" (precio de crédito, distinto del contado). Simulación con resumen fijo arriba: cliente, compra y disponible después. La última cuota distinta (p. ej. 8.38 vs 8.36) es intencional: absorbe el redondeo para que el saldo termine en 0.00 |
 | `4808fc5` | Animación del robot en "Compra registrada" (3 poses recortadas del mockup con CSS). **Quitada después**: al usuario no le gustó (poco fluida); la pantalla volvió al check de siempre. Skill **impeccable** instalada en `~/.claude/skills/impeccable` |
+| (sin commit) | **Arreglos de la revisión impeccable** (crítica completa 26/40, guardada en `.impeccable/critique/`): enlaces verde claro (#00B86B, 2.6:1) pasan a `text-link` (#064E3B) con zona táctil de 44 px (`py-3 -my-3`); textos guía `placeholder:text-muted` (antes /70, 3.2:1); se ocultó "¿Olvidaste tu contraseña?" (no hacía nada). Diálogos: `confirmLabel` obligatorio que repite la acción ("Cerrar sesión", "Eliminar"), cancelar = "Cancelar", botones apilados como `ConfirmSheet` (acción arriba) con foco inicial en Cancelar. "Registrar" con objeto: "Registrar producto/servicio/cliente". Letra mínima 12 px (pestañas, insignia de la bienvenida, tarjetas de Tiendas); `SectionTitle` 18 px; Tiendas sin cortes (etiquetas "Postulaciones/Activas/Inactivas", nombre y dirección hasta 2 líneas). Colores de rol como tokens (`--color-rol-sistema/negocio/cliente` + `-soft`); el naranja del negocio es #9A3412, distinto de danger #C2410C; `RoleShell` recibe `rol` y pinta la pestaña activa y los títulos grandes (`--acento`) con su color; en Cuentas por cobrar queda activa la pestaña Clientes (`tambien`). No se cambió "Iniciar sesión"/"Ingresar" ni los tamaños de los saludos: vienen de los mockups del usuario |
 
 ## Decisiones tomadas
 
@@ -85,7 +86,7 @@
 - Eliminar ítem: compras previas conservan nombre y precio (snapshot).
 - Bienvenida: textos redactados por Claude para los mensajes 2–4 (el 1 es del usuario). Imágenes del usuario convertidas a WebP (~100 KB).
 - Azul de acento (solo inicio del Admin Sistema, según mockup): texto `#1D4ED8`, fondo `#DBEAFE`. Verde de botones = el del login.
-- Acento naranja del rol Admin Negocio: texto `#C2410C` sobre `#FFEDD5`. Inicio del Admin Negocio usa el verde del login (`#16E085` con texto `#064E3B`), no verde oscuro.
+- Acento naranja del rol Admin Negocio: texto `#9A3412` sobre `#FFEDD5` (token `rol-negocio`; distinto del naranja de alerta). Inicio del Admin Negocio usa el verde del login (`#16E085` con texto `#064E3B`), no verde oscuro.
 - Acento morado del rol Cliente: texto `#5B21B6`, decorativo `#C4B5FD`/`#DDD6FE`, con el verde del login en el fondo.
 - Commits sin coautor; mensajes en español, estilo `feat:`/`chore:`.
 - Login solo con DNI: todas las cuentas usan DNI como usuario (mock `DB_VERSION = 2`, reinicia datos guardados). El admin del negocio se registra con DNI de 8 dígitos en el formulario de tienda. Login acepta 8–12 porque el documento del cliente admite 8–12.

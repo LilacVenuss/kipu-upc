@@ -41,7 +41,7 @@ export default function MiCuentaPage() {
         <div className="relative min-h-[168px] pb-4">
           <div className="relative z-10 max-w-[46%] pt-9">
             <h1 className="text-[38px] leading-none font-extrabold tracking-tight text-[#0F2A22]">
-              Mi <span className="text-[#5B21B6]">cuenta</span>
+              Mi <span className="text-rol-cliente">cuenta</span>
             </h1>
             <span className="mt-3 block h-1.5 w-12 rounded-full bg-[#C4B5FD]" aria-hidden />
             <p className="mt-3 text-[15px] leading-snug text-text/80">Tu deuda en cada tienda.</p>

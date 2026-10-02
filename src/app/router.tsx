@@ -38,9 +38,10 @@ const sinNav: RouteHandle = { hideNav: true }
 function NegocioShell() {
   return (
     <RoleShell
+      rol="negocio"
       tabs={[
         { to: '/negocio', label: 'Inicio', icon: Home, end: true },
-        { to: '/negocio/clientes', label: 'Clientes', icon: Users },
+        { to: '/negocio/clientes', label: 'Clientes', icon: Users, tambien: ['/negocio/cobros'] },
         { to: '/negocio/catalogo', label: 'Productos', icon: Package },
       ]}
     />
@@ -50,6 +51,7 @@ function NegocioShell() {
 function ClienteShell() {
   return (
     <RoleShell
+      rol="cliente"
       tabs={[
         { to: '/cliente', label: 'Mi cuenta', icon: User, end: true },
         { to: '/cliente/compras', label: 'Compras', icon: ShoppingBag },

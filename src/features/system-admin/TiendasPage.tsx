@@ -38,7 +38,7 @@ function IconoInactiva() {
   return (
     <span className="relative inline-flex">
       <Store className="size-6" strokeWidth={1.75} />
-      <span className="absolute top-1/2 left-1/2 h-0.5 w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded-full bg-current ring-2 ring-[#DBEAFE]" />
+      <span className="absolute top-1/2 left-1/2 h-0.5 w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded-full bg-current ring-2 ring-rol-sistema-soft" />
     </span>
   )
 }
@@ -76,22 +76,22 @@ function StatCard({
       className={cn(
         'pressable rounded-[22px] p-3 text-left shadow-[0_10px_30px_rgb(6_78_59/0.08)] ring-2 backdrop-blur transition-[box-shadow] duration-200',
         destacado ? 'bg-[#EFF6FF]' : 'bg-white/90',
-        destacado ? 'ring-[#1D4ED8]' : activo ? (azul ? 'ring-[#1D4ED8]/60' : 'ring-primary-strong/60') : 'ring-transparent',
+        destacado ? 'ring-rol-sistema' : activo ? (azul ? 'ring-rol-sistema/60' : 'ring-primary-strong/60') : 'ring-transparent',
       )}
     >
       <span className="flex items-start justify-between">
-        <span className={cn('flex size-11 items-center justify-center rounded-2xl', azul ? 'bg-[#DBEAFE] text-[#1D4ED8]' : 'bg-kipu-mint-50 text-primary-strong')} aria-hidden>
+        <span className={cn('flex size-11 items-center justify-center rounded-2xl', azul ? 'bg-rol-sistema-soft text-rol-sistema' : 'bg-kipu-mint-50 text-primary-strong')} aria-hidden>
           {icon}
         </span>
         {/* Flecha solo en la tarjeta que lleva a otra pantalla; las demás filtran */}
         {accion && (
-          <span className={cn('flex size-6 items-center justify-center rounded-full', azul ? 'bg-[#DBEAFE] text-[#1D4ED8]' : 'bg-kipu-mint-50 text-primary-strong')} aria-hidden>
+          <span className={cn('flex size-6 items-center justify-center rounded-full', azul ? 'bg-rol-sistema-soft text-rol-sistema' : 'bg-kipu-mint-50 text-primary-strong')} aria-hidden>
             <ChevronRight className="size-4" strokeWidth={2.5} />
           </span>
         )}
       </span>
-      <span className={cn('mt-3 block truncate text-[11px] font-bold tracking-[0.06em]', azul ? 'text-[#1D4ED8]' : 'text-kipu-dark/80')}>{label}</span>
-      <span className={cn('num mt-0.5 block text-[32px] leading-none font-extrabold', azul ? 'text-[#1D4ED8]' : 'text-kipu-dark')}>{dos(value)}</span>
+      <span className={cn('mt-3 block truncate text-xs font-bold', azul ? 'text-rol-sistema' : 'text-kipu-dark/80')}>{label}</span>
+      <span className={cn('num mt-0.5 block text-[32px] leading-none font-extrabold', azul ? 'text-rol-sistema' : 'text-kipu-dark')}>{dos(value)}</span>
       <span className="mt-1.5 block truncate text-[13px] text-muted">{detail}</span>
     </button>
   )
@@ -103,7 +103,7 @@ function Resumen({ tiendas, postulaciones, filtro, onFiltro }: { tiendas: Tienda
   return (
     <div className="grid grid-cols-3 gap-2.5">
       <StatCard
-        label="POSTULACIONES"
+        label="Postulaciones"
         value={postulaciones}
         detail="Por revisar"
         tone="blue"
@@ -114,7 +114,7 @@ function Resumen({ tiendas, postulaciones, filtro, onFiltro }: { tiendas: Tienda
         accion="Ver postulaciones"
       />
       <StatCard
-        label="ACTIVAS"
+        label="Activas"
         value={activas}
         detail="En operación"
         tone="mint"
@@ -123,7 +123,7 @@ function Resumen({ tiendas, postulaciones, filtro, onFiltro }: { tiendas: Tienda
         onClick={() => onFiltro(filtro === 'ACTIVA' ? 'TODAS' : 'ACTIVA')}
       />
       <StatCard
-        label="INACTIVAS"
+        label="Inactivas"
         value={tiendas.length - activas}
         detail="Dadas de baja"
         tone="blue"
@@ -170,13 +170,13 @@ function TiendaCard({ tienda: t, index }: { tienda: Tienda; index: number }) {
       <Link to={`/sistema/tiendas/${t.id}`} className="pressable flex items-center gap-3.5 rounded-[22px] bg-white p-3.5 shadow-[0_10px_30px_rgb(6_78_59/0.07)]">
         <span
           aria-hidden
-          className={cn('flex size-16 shrink-0 items-center justify-center rounded-2xl text-xl font-extrabold', azul ? 'bg-[#DBEAFE] text-[#1D4ED8]' : 'bg-kipu-mint-50 text-kipu-dark')}
+          className={cn('flex size-16 shrink-0 items-center justify-center rounded-2xl text-xl font-extrabold', azul ? 'bg-rol-sistema-soft text-rol-sistema' : 'bg-kipu-mint-50 text-kipu-dark')}
         >
           {iniciales(t.nombre)}
         </span>
         <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-[17px] font-bold text-kipu-dark">{t.nombre}</span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="line-clamp-2 text-[17px] leading-snug font-bold text-kipu-dark">{t.nombre}</span>
             <EstadoChip estado={t.estado} />
           </div>
           <div className="flex items-center gap-1.5 text-sm text-muted">
@@ -186,7 +186,7 @@ function TiendaCard({ tienda: t, index }: { tienda: Tienda; index: number }) {
           {lugar && (
             <div className="flex items-center gap-1.5 text-[13px] text-muted">
               <MapPin className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
-              <span className="truncate">{lugar}</span>
+              <span className="line-clamp-2">{lugar}</span>
             </div>
           )}
         </div>
@@ -309,7 +309,7 @@ export default function TiendasPage() {
               className="pressable relative flex size-12 shrink-0 items-center justify-center rounded-full bg-white/90 text-kipu-dark shadow-[0_6px_20px_rgb(6_78_59/0.06)] ring-1 ring-line ring-inset"
             >
               <SlidersHorizontal className="size-5" strokeWidth={2} aria-hidden />
-              {conFiltros && <span className="absolute top-2 right-2 size-2.5 rounded-full bg-[#1D4ED8] ring-2 ring-white" aria-hidden />}
+              {conFiltros && <span className="absolute top-2 right-2 size-2.5 rounded-full bg-rol-sistema ring-2 ring-white" aria-hidden />}
             </button>
           </div>
 

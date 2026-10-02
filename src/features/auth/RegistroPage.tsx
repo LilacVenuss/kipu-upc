@@ -35,7 +35,7 @@ export default function RegistroPage() {
 
       <p className="mt-6 text-center text-[15px] text-muted">
         ¿Ya tienes cuenta?{' '}
-        <Link to="/login" className="font-semibold text-primary-strong">
+        <Link to="/login" className="inline-block py-3 -my-3 font-semibold text-link underline underline-offset-2">
           Inicia sesión
         </Link>
       </p>

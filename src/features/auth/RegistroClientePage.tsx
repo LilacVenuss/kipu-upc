@@ -80,7 +80,7 @@ export default function RegistroClientePage() {
         </Button>
       </form>
 
-      <Link to="/registro" className="mt-3 flex h-11 items-center justify-center text-[15px] font-semibold text-primary-strong">
+      <Link to="/registro" className="mt-3 flex h-11 items-center justify-center text-[15px] font-semibold text-link">
         Volver
       </Link>
 

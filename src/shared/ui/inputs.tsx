@@ -37,7 +37,7 @@ export function Field({ label, info, error, optional, children, className }: Fie
 }
 
 const control =
-  'h-13 w-full rounded-field bg-surface px-4 text-base text-text ring-1 ring-line ring-inset placeholder:text-muted/70 ' +
+  'h-13 w-full rounded-field bg-surface px-4 text-base text-text ring-1 ring-line ring-inset placeholder:text-muted ' +
   'transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-kipu-dark aria-invalid:ring-2 aria-invalid:ring-danger ' +
   'disabled:bg-neutral-soft disabled:text-muted'
 

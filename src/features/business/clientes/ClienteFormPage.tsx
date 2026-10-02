@@ -280,7 +280,7 @@ export default function ClienteFormPage() {
       back={editando ? `/negocio/clientes/${clienteId}` : '/negocio/clientes'}
       footer={
         <Button type="submit" form={FORM_ID} loading={guardar.isPending} disabled={editando && !query.data}>
-          {editando ? 'Guardar cambios' : 'Registrar'}
+          {editando ? 'Guardar cambios' : 'Registrar cliente'}
         </Button>
       }
     >
