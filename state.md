@@ -100,13 +100,22 @@
 - Registro de usuarios: el usuario lo pidió (antes figuraba "auto-registro" como fuera de alcance). Todos los campos del registro son obligatorios, captcha incluido. Botones sin flecha. DNI 8 dígitos, celular 9 dígitos que empieza con 9 (solo números), correo con formato válido, RUC opcional de 11 dígitos, contraseña mínimo 6. Nombres y apellidos en campos separados. Fecha de nacimiento solo para cliente, edad mínima 18 (supuesto: compra a crédito). El dueño del negocio ingresará con su DNI.
 - Login: fondo `#DBF3E7` (color del mockup). Captcha es requisito de la profesora; hoy no bloquea el ingreso.
 
-## Checkpoint 2026-10-01
+## Checkpoint 2026-10-02
 
-- Todo con commit (último `4ae3859`), sin cambios pendientes. Sin push.
-- Rediseños hechos con mockups del usuario: bienvenida, login, registro (cliente/negocio + términos), inicio Admin Sistema (panel + postulaciones), inicio Admin Negocio (Hola, Registrar compra cuadrado, robot con etiqueta del rol, Por cobrar), inicio Cliente (Mi cuenta), compra con pasos de quipu.
-- Colores por rol: verde del login en todo; acento azul `#1D4ED8` (Admin Sistema), naranja `#C2410C` (Admin Negocio), morado `#5B21B6` (Cliente).
-- Ilustraciones: robots recortados de los mockups (`public/*-robot.webp`, `public/nudo-*.webp`). Las herramientas usadas (sharp, `@imgly/background-removal-node`, `puppeteer-core` para capturas headless con Edge) se instalaron en el scratchpad de la sesión, que es temporal: reinstalar con `npm i` si se necesitan.
-- Siguiente paso natural: lo listado en "Pendiente / por decidir".
+- Todo con commit (último `4ae3859`), sin cambios pendientes. Sin push. Último `state.md` en el commit siguiente.
+- Hecho en esta etapa (detalle en "Hecho"):
+  - Cuentas por DNI: cliente se registra solo; tiendas lo registran sin contraseña; ve deudas de todas sus tiendas; admin de negocio tiene también cuenta de cliente (login pregunta el rol).
+  - Reglas de crédito: cálculo real en `src/shared/lib/credito.ts` (30/360, ciclo de corte, pago al corte con interés, francés con período previo capitalizado); condiciones copiadas en cada compra; tasa moratoria con tipo/período; cuota vencida o mora bloquea compras en esa tienda.
+  - Flujo de compra: resumen del cliente (solo lectura) en el paso Cliente; cliente nuevo solo se guarda al registrar la compra; stock y precio de crédito en Ítems; plazo desplegable y disponible después en Modalidad; simulación separada (al corte / plan en meses).
+  - "Compra registrada": robot que sube de un salto con el resumen detrás, confeti una sola vez (sin cuerda/nudo/check: el usuario los descartó).
+  - Inicio del negocio: título "Bodega Doña Rosa" (rubro en acento del rol), robot del cliente, botón y robot alineados en una fila.
+  - Revisión impeccable (26/40, en `.impeccable/critique/`) y arreglos: contraste de enlaces y textos guía, diálogos con la acción explícita, "Registrar producto/cliente", letra mínima 12 px, tokens de color por rol (`rol-sistema/negocio/cliente`).
+- Entorno:
+  - La PC del usuario tiene apagados los "Efectos de animación" de Windows → el navegador pide movimiento reducido. Toda animación debe verse también así (misma secuencia con fundidos). Probar capturas con `prefers-reduced-motion: reduce` y `no-preference`.
+  - Servidor: `npm run dev` en segundo plano dura máx. 2 h y Claude Code lo detiene si falta memoria; levantarlo solo cuando el usuario lo pida ("levanta kipu").
+  - Skill **impeccable** instalada en `~/.claude/skills/impeccable` (comandos `critique`, `typeset`, `layout`, `polish`, etc.). Proyecto sin PRODUCT.md (ofrecer `/impeccable init` si se pide).
+  - No correr `npx prettier --write` sin opciones: el proyecto no tiene config y reformatea todo. Si hace falta: `--no-semi --single-quote --print-width 180`.
+  - Herramientas de imagen/captura (sharp, puppeteer-core, ffmpeg-static) viven en el scratchpad temporal de la sesión: reinstalar con `npm i` si se necesitan. Recorte de ilustraciones del mockup: relleno de región desde los bordes según el tinte menta del fondo + quedarse con la pieza principal.
 
 ## Pendiente / por decidir
 
