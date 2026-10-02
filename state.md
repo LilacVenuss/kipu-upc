@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-01 (cambios sin commit: animación quitada + arreglos de la revisión impeccable).
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-01 (commit `bbbae14`).
 
 ## Contexto
 
@@ -61,8 +61,8 @@
 | `e3486e1` | **Condiciones congeladas por compra**: al registrar una compra se guarda una copia de las condiciones del cliente (`MockCompra.condiciones`); el plan de pagos usa esa copia, así editar al cliente (Clientes → Editar) no altera compras pasadas (prueba en `cuentas.test.ts`). Paso Cliente de la compra: además del disponible y corte/pago, muestra tasa (con sigla) y moneda, solo lectura |
 | `e3486e1` | **Bloqueo por deuda vencida**: el cliente queda "En mora" (y no puede comprar a crédito en esa tienda) si tiene cualquier cuota vencida sin pagar, aunque aún no tenga interés moratorio cargado (`desglose`: días de mora desde la cuota vencida más antigua, 30/360). Prueba en `cuentas.test.ts` |
 | `e3486e1` | **Detalles de la compra** (revisión de otra IA): Ítems muestra "Crédito S/ X" (precio de crédito, distinto del contado). Simulación con resumen fijo arriba: cliente, compra y disponible después. La última cuota distinta (p. ej. 8.38 vs 8.36) es intencional: absorbe el redondeo para que el saldo termine en 0.00 |
-| `4808fc5` | Animación del robot en "Compra registrada" (3 poses recortadas del mockup con CSS). **Quitada después**: al usuario no le gustó (poco fluida); la pantalla volvió al check de siempre. Skill **impeccable** instalada en `~/.claude/skills/impeccable` |
-| (sin commit) | **Arreglos de la revisión impeccable** (crítica completa 26/40, guardada en `.impeccable/critique/`): enlaces verde claro (#00B86B, 2.6:1) pasan a `text-link` (#064E3B) con zona táctil de 44 px (`py-3 -my-3`); textos guía `placeholder:text-muted` (antes /70, 3.2:1); se ocultó "¿Olvidaste tu contraseña?" (no hacía nada). Diálogos: `confirmLabel` obligatorio que repite la acción ("Cerrar sesión", "Eliminar"), cancelar = "Cancelar", botones apilados como `ConfirmSheet` (acción arriba) con foco inicial en Cancelar. "Registrar" con objeto: "Registrar producto/servicio/cliente". Letra mínima 12 px (pestañas, insignia de la bienvenida, tarjetas de Tiendas); `SectionTitle` 18 px; Tiendas sin cortes (etiquetas "Postulaciones/Activas/Inactivas", nombre y dirección hasta 2 líneas). Colores de rol como tokens (`--color-rol-sistema/negocio/cliente` + `-soft`); el naranja del negocio es #9A3412, distinto de danger #C2410C; `RoleShell` recibe `rol` y pinta la pestaña activa y los títulos grandes (`--acento`) con su color; en Cuentas por cobrar queda activa la pestaña Clientes (`tambien`). No se cambió "Iniciar sesión"/"Ingresar" ni los tamaños de los saludos: vienen de los mockups del usuario |
+| `4808fc5` | Animación del robot en "Compra registrada" (3 poses recortadas del mockup con CSS). **Quitada en `efb40dc`**: al usuario no le gustó (poco fluida); la pantalla volvió al check de siempre. Skill **impeccable** instalada en `~/.claude/skills/impeccable` |
+| `bbbae14` | **Arreglos de la revisión impeccable** (crítica completa 26/40, guardada en `.impeccable/critique/`): enlaces verde claro (#00B86B, 2.6:1) pasan a `text-link` (#064E3B) con zona táctil de 44 px (`py-3 -my-3`); textos guía `placeholder:text-muted` (antes /70, 3.2:1); se ocultó "¿Olvidaste tu contraseña?" (no hacía nada). Diálogos: `confirmLabel` obligatorio que repite la acción ("Cerrar sesión", "Eliminar"), cancelar = "Cancelar", botones apilados como `ConfirmSheet` (acción arriba) con foco inicial en Cancelar. "Registrar" con objeto: "Registrar producto/servicio/cliente". Letra mínima 12 px (pestañas, insignia de la bienvenida, tarjetas de Tiendas); `SectionTitle` 18 px; Tiendas sin cortes (etiquetas "Postulaciones/Activas/Inactivas", nombre y dirección hasta 2 líneas). Colores de rol como tokens (`--color-rol-sistema/negocio/cliente` + `-soft`); el naranja del negocio es #9A3412, distinto de danger #C2410C; `RoleShell` recibe `rol` y pinta la pestaña activa y los títulos grandes (`--acento`) con su color; en Cuentas por cobrar queda activa la pestaña Clientes (`tambien`). No se cambió "Iniciar sesión"/"Ingresar" ni los tamaños de los saludos: vienen de los mockups del usuario |
 
 ## Decisiones tomadas
 
@@ -95,7 +95,7 @@
 
 ## Checkpoint 2026-10-01
 
-- Todo con commit (último `4808fc5`), sin cambios pendientes. Sin push.
+- Todo con commit (último `bbbae14`), sin cambios pendientes. Sin push.
 - Rediseños hechos con mockups del usuario: bienvenida, login, registro (cliente/negocio + términos), inicio Admin Sistema (panel + postulaciones), inicio Admin Negocio (Hola, Registrar compra cuadrado, robot con etiqueta del rol, Por cobrar), inicio Cliente (Mi cuenta), compra con pasos de quipu.
 - Colores por rol: verde del login en todo; acento azul `#1D4ED8` (Admin Sistema), naranja `#C2410C` (Admin Negocio), morado `#5B21B6` (Cliente).
 - Ilustraciones: robots recortados de los mockups (`public/*-robot.webp`, `public/nudo-*.webp`). Las herramientas usadas (sharp, `@imgly/background-removal-node`, `puppeteer-core` para capturas headless con Edge) se instalaron en el scratchpad de la sesión, que es temporal: reinstalar con `npm i` si se necesitan.
