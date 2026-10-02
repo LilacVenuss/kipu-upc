@@ -653,7 +653,9 @@ export const mockApi: Api = {
       await delay()
       const clientes = db.clientes.filter((c) => c.tiendaId === tiendaId)
       const hoy = todayISO()
+      const t = db.tiendas.find((x) => x.id === tiendaId) ?? notFound()
       return {
+        tienda: { nombre: t.nombre, rubro: t.rubro },
         moneda: 'PEN',
         porCobrar: sumMoney(clientes.map((c) => desglose(c).total)),
         clientesEnMora: clientes.filter((c) => desglose(c).diasMora > 0).length,

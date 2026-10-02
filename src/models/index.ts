@@ -301,6 +301,8 @@ export interface ProximoPago {
 }
 
 export interface ResumenNegocio {
+  /** Tienda de la sesión, para el saludo del inicio */
+  tienda: Pick<Tienda, 'nombre' | 'rubro'>
   moneda: Moneda
   porCobrar: Money
   clientesEnMora: number

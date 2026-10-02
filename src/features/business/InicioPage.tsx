@@ -1,7 +1,6 @@
 import { CalendarCheck, CalendarDays, ChevronRight, CircleAlert, ReceiptText, ShoppingBag, type LucideIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
-import { useSessionStore } from '@/app/stores/session'
 import type { Moneda, ProximoPago } from '@/models'
 import { useResumenNegocio } from '@/services/queries'
 import { InfoTip } from '@/shared/components/InfoTip'
@@ -111,6 +110,11 @@ function vence(fecha: string) {
   return `Vence en ${dias} días`
 }
 
+/** Nombre sin el rubro al inicio ("Bodega Doña Rosa" → "Doña Rosa"), para no repetirlo en el título. */
+function nombreTienda({ rubro, nombre }: { rubro: string; nombre: string }) {
+  return nombre.toLowerCase().startsWith(`${rubro.toLowerCase()} `) ? nombre.slice(rubro.length + 1) : nombre
+}
+
 function ProximosPagos({ pagos, moneda }: { pagos: ProximoPago[]; moneda: Moneda }) {
   return (
     <section aria-labelledby="proximos-pagos" className="rounded-[24px] bg-white p-4 shadow-[0_10px_30px_rgb(6_78_59/0.07)]">
@@ -149,7 +153,6 @@ function ProximosPagos({ pagos, moneda }: { pagos: ProximoPago[]; moneda: Moneda
 
 /** Inicio del Admin Negocio: saludo, por cobrar, indicadores, registrar compra y próximos pagos. */
 export default function InicioPage() {
-  const nombre = useSessionStore((s) => s.sesion?.nombre ?? '')
   const query = useResumenNegocio()
 
   useEffect(() => {
@@ -165,44 +168,55 @@ export default function InicioPage() {
 
         {/* Saludo, acción principal y robot Kipu */}
         <div className="relative pb-4">
-          <div className="relative z-10 max-w-[56%] pt-4">
-            <h1 className="text-[58px] leading-none font-extrabold tracking-tight text-[#0F2A22]">Hola</h1>
-            <p className="mt-1 truncate text-[25px] font-medium text-text">{nombre}</p>
+          {/* Título: rubro (acento del rol) y nombre de la tienda (tinta, más peso); color y peso ya separan, sin raya. Un solo título, sin etiqueta encima */}
+          <div className="relative z-10 pt-4">
+            <h1 className="line-clamp-2 min-h-[1.14em] pb-[0.04em] text-[clamp(30px,9.2vw,38px)] leading-[1.14] tracking-[-0.025em] text-balance text-[#0F2A22]">
+              {query.data && (
+                <>
+                  <span className="font-semibold text-rol-negocio">{query.data.tienda.rubro}</span> <span className="font-extrabold">{nombreTienda(query.data.tienda)}</span>
+                </>
+              )}
+            </h1>
           </div>
 
-          <Link
-            to="/negocio/compra/cliente"
-            className={cn(
-              'pressable relative z-10 mt-4 flex aspect-[1/0.97] w-[47%] max-w-[200px] flex-col justify-between gap-3 rounded-[24px] bg-gradient-to-br from-[#88F3C3] to-[#25D193] p-3.5 text-kipu-dark ring-1 ring-white/50 ring-inset',
-              'shadow-[0_14px_30px_rgb(37_209_147/0.35)] transition-[transform,box-shadow,filter] duration-150 active:shadow-[0_4px_12px_rgb(22_224_133/0.25)] active:brightness-[0.97]',
-              'outline-none focus-visible:ring-2 focus-visible:ring-kipu-dark focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
-            )}
-          >
-            {/* Onda clara decorativa */}
-            <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[24px]">
-              <span className="absolute -right-10 -bottom-12 h-28 w-40 rounded-[50%] bg-white/30" />
-            </span>
-            <span className="relative flex items-start justify-between">
-              <span className="flex size-13 items-center justify-center rounded-2xl bg-white/85 shadow-sm" aria-hidden>
-                <ShoppingBag className="size-6.5" strokeWidth={2} />
+          {/* Fila: botón y robot comparten el borde superior; el robot toma la altura del botón */}
+          <div className="relative mt-6 flex">
+            <Link
+              to="/negocio/compra/cliente"
+              className={cn(
+                'pressable relative z-10 flex min-h-[176px] w-[47%] max-w-[200px] shrink-0 flex-col justify-between gap-3 rounded-[24px] bg-gradient-to-br from-[#88F3C3] to-[#25D193] p-3.5 text-kipu-dark ring-1 ring-white/50 ring-inset',
+                'shadow-[0_14px_30px_rgb(37_209_147/0.35)] transition-[transform,box-shadow,filter] duration-150 active:shadow-[0_4px_12px_rgb(22_224_133/0.25)] active:brightness-[0.97]',
+                'outline-none focus-visible:ring-2 focus-visible:ring-kipu-dark focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
+              )}
+            >
+              {/* Onda clara decorativa */}
+              <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[24px]">
+                <span className="absolute -right-10 -bottom-12 h-28 w-40 rounded-[50%] bg-white/30" />
               </span>
-              <span className="flex size-11 items-center justify-center rounded-full bg-kipu-dark text-white" aria-hidden>
-                <ChevronRight className="size-5" strokeWidth={2.5} />
+              <span className="relative flex items-start justify-between">
+                <span className="flex size-13 items-center justify-center rounded-2xl bg-white/85 shadow-sm" aria-hidden>
+                  <ShoppingBag className="size-6.5" strokeWidth={2} />
+                </span>
+                <span className="flex size-11 items-center justify-center rounded-full bg-kipu-dark text-white" aria-hidden>
+                  <ChevronRight className="size-5" strokeWidth={2.5} />
+                </span>
               </span>
-            </span>
-            <span className="relative">
-              <span className="block text-[26px] leading-[1.02] font-extrabold tracking-tight">Registrar compra</span>
-              <span className="mt-1 block text-[16px] leading-snug font-medium text-[#0B5E3C]">Nueva compra al crédito</span>
-            </span>
-          </Link>
+              <span className="relative">
+                <span className="block text-[clamp(22px,6.7vw,26px)] leading-[1.02] font-extrabold tracking-tight">Registrar compra</span>
+                <span className="mt-1 block text-[clamp(14px,4.1vw,16px)] leading-snug font-medium text-[#0B5E3C]">Nueva compra al crédito</span>
+              </span>
+            </Link>
 
-          {/* Robot con la etiqueta encima, en una sola columna para que nunca se crucen */}
-          <div className="pointer-events-none absolute -right-3 -bottom-3 flex w-[56%] flex-col items-end gap-2">
-            {/* Etiqueta del rol (texto informativo, no es un botón) */}
-            <p className="mr-3 rounded-full bg-rol-negocio-soft px-3.5 py-1.5 text-sm font-bold whitespace-nowrap text-rol-negocio shadow-[0_6px_14px_rgb(154_52_18/0.15)] ring-1 ring-[#FED7AA] ring-inset">
-              Administrador de negocio
-            </p>
-            <img src="/negocio-robot.webp" alt="" width={493} height={654} className="h-auto max-h-[290px] w-full object-contain object-right-bottom select-none" />
+            {/* Robot: mismo borde superior que el botón; baja 28 px más para que su cuerpo cortado quede detrás de "Por cobrar" */}
+            <div aria-hidden className="pointer-events-none relative flex-1">
+              <img
+                src="/cliente-robot.webp"
+                alt=""
+                width={602}
+                height={449}
+                className="absolute top-0 -right-3 h-[calc(100%+28px)] w-auto max-w-none object-contain object-right-top select-none"
+              />
+            </div>
           </div>
         </div>
 
@@ -223,7 +237,14 @@ export default function InicioPage() {
               <PorCobrar monto={r.porCobrar} moneda={r.moneda} />
 
               <div className="grid grid-cols-2 gap-3">
-                <Indicador to="/negocio/cobros" icon={CircleAlert} tono="bg-danger-soft text-danger" titulo="En mora" valor={r.clientesEnMora} unidad={r.clientesEnMora === 1 ? 'cliente' : 'clientes'} />
+                <Indicador
+                  to="/negocio/cobros"
+                  icon={CircleAlert}
+                  tono="bg-danger-soft text-danger"
+                  titulo="En mora"
+                  valor={r.clientesEnMora}
+                  unidad={r.clientesEnMora === 1 ? 'cliente' : 'clientes'}
+                />
                 <Indicador icon={CalendarCheck} tono={menta} titulo="Hoy" valor={r.comprasHoy} unidad={r.comprasHoy === 1 ? 'compra' : 'compras'} />
               </div>
 
