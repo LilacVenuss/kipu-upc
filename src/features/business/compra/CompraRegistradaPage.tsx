@@ -12,6 +12,60 @@ import { Skeleton } from '@/shared/ui/Skeleton'
 
 const d = (ms: number) => ({ '--d': `${ms}ms` }) as React.CSSProperties
 
+/** Colores de marca para el confeti: verdes Kipu y un dorado de moneda */
+const COLORES = ['#16E085', '#00B86B', '#A7F3D0', '#064E3B', '#F5C451']
+
+/**
+ * Confeti (poco): cae lento detrás de todo una sola vez, al empezar la animación.
+ * Valores fijos por pieza (posición, retraso, duración, giro) para que se vea igual en cada visita.
+ */
+const CONFETI = Array.from({ length: 22 }, (_, i) => {
+  // Pseudoaleatorio estable por pieza (sin correlación entre ejes)
+  const r = (n: number) => {
+    const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453
+    return v - Math.floor(v)
+  }
+  return {
+    x: Math.round(r(1) * 96) + 2,
+    y: Math.round(r(7) * 70) + 10,
+    delay: Math.round(100 + r(2) * 700),
+    dur: Math.round(3800 + r(3) * 2400),
+    drift: Math.round((r(4) - 0.5) * 90),
+    giro: Math.round(360 + r(5) * 540) * (i % 2 ? 1 : -1),
+    color: COLORES[i % COLORES.length],
+    ancho: i % 3 === 0 ? 7 : 6,
+    alto: i % 3 === 0 ? 7 : 11,
+    redondo: i % 3 === 0,
+  }
+})
+
+function Confeti() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+      {CONFETI.map((c, i) => (
+        <span
+          key={i}
+          className="confeti absolute"
+          style={
+            {
+              left: `${c.x}%`,
+              width: c.ancho,
+              height: c.alto,
+              background: c.color,
+              borderRadius: c.redondo ? '9999px' : '2px',
+              '--y': `${c.y}%`,
+              '--d': `${c.delay}ms`,
+              '--t': `${c.dur}ms`,
+              '--drift': `${c.drift}px`,
+              '--giro': `${c.giro}deg`,
+            } as React.CSSProperties
+          }
+        />
+      ))}
+    </div>
+  )
+}
+
 function Fila({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
     <li className="flex items-center gap-3.5 py-3">
@@ -42,9 +96,10 @@ export default function CompraRegistradaPage() {
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-[linear-gradient(180deg,#F1FBF6_0%,var(--color-bg)_70%)] px-4 pt-[env(safe-area-inset-top)] pb-[max(16px,env(safe-area-inset-bottom))]">
+      <Confeti />
       <AppBar />
 
-      <main className="flex flex-1 flex-col items-center">
+      <main className="relative z-10 flex flex-1 flex-col items-center">
         {/* Robot: sube de un salto desde abajo y queda flotando */}
         <div className="relative mt-5 h-[208px] w-[208px]">
           <span aria-hidden className="exito-halo absolute inset-2 rounded-full bg-[radial-gradient(circle,rgb(167_243_208/0.75)_0%,rgb(167_243_208/0.45)_50%,rgb(167_243_208/0)_71%)]" />
@@ -85,7 +140,7 @@ export default function CompraRegistradaPage() {
         </div>
       </main>
 
-      <div className="exito-sube mt-6 space-y-2" style={d(560)}>
+      <div className="exito-sube relative z-10 mt-6 space-y-2" style={d(560)}>
         {enMeses && (
           <ButtonLink to={`/negocio/compras/${compraId}/plan`} icon={ListOrdered}>
             Ver plan de pagos
