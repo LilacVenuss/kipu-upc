@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-02 (cambios sin commit: confeti en compra registrada).
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-02 (commit `784fdbd`).
 
 ## Contexto
 
@@ -66,7 +66,7 @@
 | `2bba45e` | **Resumen del cliente en Registrar compra**: la flecha de cada fila (botón aparte, "Ver condiciones de …") abre un panel de solo lectura (`ResumenClienteSheet`) con DNI, estado, disponible, límite, tipo de tasa, período, capitalización (si es nominal), tasa de interés, tasa moratoria, máx. meses, día de corte, día de pago y moneda, más el botón "Cerrar". Tocar la fila sigue eligiendo al cliente; la flecha también funciona en clientes bloqueados (en mora o sin crédito) |
 | `2bba45e` | **Nada se guarda hasta "Registrar compra"**: "Nuevo cliente" dentro de la compra ya no crea al cliente; queda en el borrador (`compraDraft.clienteNuevo`, vista local con id `nuevo`, todo el límite disponible) y el paso Cliente lo muestra elegido ("Cliente nuevo · se guarda al registrar la compra", con "Editar" que reabre el formulario con lo ya llenado). El formulario, abierto desde la compra, se titula "Nuevo cliente", su botón es "Continuar con la compra" y avisa "Se guardará al registrar la compra"; antes de seguir revisa que el DNI no sea ya cliente de la tienda. `CompraDraft.clienteNuevo`: `simular` lo valida sin guardar; `registrar` crea el cliente y su compra juntos (`nuevoCliente` en el mock). Ítems, modalidad y simulación ya eran solo borrador. Prueba en `cuentas.test.ts` y recorrido real verificado (simular y volver no crea el cliente; registrar sí) |
 | `2bba45e` | **Pantalla "Compra registrada" según mockup del usuario** (4.ª pantalla de su imagen): el robot (`public/exito-robot.webp`, recortado del mockup, una sola pose: puño arriba y tablilla con check) sube de un salto desde abajo (sube en ~0.5 s y se asienta en ~0.7 s; rebote bajo para no tocar el encabezado) con halo menta y luego flota; el detalle sube con él con el mismo rebote, un poco detrás (`exito-acompana`, desde 0.26 a 0.56 s): "¡Compra registrada con éxito!", "La operación fue guardada correctamente.", la tarjeta con Cliente, Monto de la compra, Modalidad y Fecha de compra (íconos en círculo menta) y los botones (Ver plan de pagos si es en meses, Ir a inicio); todo visible en ~1 s. CSS `exito-*` en index.css. Movimiento reducido (la PC del usuario lo tiene): misma secuencia con fundidos, sin salto ni flotación. Se probó y **se quitó** una escena previa con cuerda, nudo y check: al usuario no le gustó |
-| (sin commit) | **Confeti en "Compra registrada"**: 22 piezas pequeñas (verdes Kipu y dorado de moneda; tiras y puntos) caen lento detrás del contenido una sola vez al empezar la animación (retrasos 0.1–0.8 s, caída de 3.8–6.2 s con deriva y giro, se desvanecen al final; no se repite). Posiciones fijas por pieza (pseudoaleatorio estable). Movimiento reducido: el confeti aparece quieto en su sitio y se desvanece una vez (2.6 s) |
+| `784fdbd` | **Confeti en "Compra registrada"**: 22 piezas pequeñas (verdes Kipu y dorado de moneda; tiras y puntos) caen lento detrás del contenido una sola vez al empezar la animación (retrasos 0.1–0.8 s, caída de 3.8–6.2 s con deriva y giro, se desvanecen al final; no se repite). Posiciones fijas por pieza (pseudoaleatorio estable). Movimiento reducido: el confeti aparece quieto en su sitio y se desvanece una vez (2.6 s) |
 
 ## Decisiones tomadas
 
@@ -99,7 +99,7 @@
 
 ## Checkpoint 2026-10-01
 
-- Todo con commit (último `2bba45e`), sin cambios pendientes. Sin push.
+- Todo con commit (último `784fdbd`), sin cambios pendientes. Sin push.
 - Rediseños hechos con mockups del usuario: bienvenida, login, registro (cliente/negocio + términos), inicio Admin Sistema (panel + postulaciones), inicio Admin Negocio (Hola, Registrar compra cuadrado, robot con etiqueta del rol, Por cobrar), inicio Cliente (Mi cuenta), compra con pasos de quipu.
 - Colores por rol: verde del login en todo; acento azul `#1D4ED8` (Admin Sistema), naranja `#C2410C` (Admin Negocio), morado `#5B21B6` (Cliente).
 - Ilustraciones: robots recortados de los mockups (`public/*-robot.webp`, `public/nudo-*.webp`). Las herramientas usadas (sharp, `@imgly/background-removal-node`, `puppeteer-core` para capturas headless con Edge) se instalaron en el scratchpad de la sesión, que es temporal: reinstalar con `npm i` si se necesitan.
