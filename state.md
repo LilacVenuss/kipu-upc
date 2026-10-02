@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-01 (commit `4808fc5`).
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-01 (cambios sin commit: se quitó la animación de compra registrada).
 
 ## Contexto
 
@@ -61,7 +61,7 @@
 | `e3486e1` | **Condiciones congeladas por compra**: al registrar una compra se guarda una copia de las condiciones del cliente (`MockCompra.condiciones`); el plan de pagos usa esa copia, así editar al cliente (Clientes → Editar) no altera compras pasadas (prueba en `cuentas.test.ts`). Paso Cliente de la compra: además del disponible y corte/pago, muestra tasa (con sigla) y moneda, solo lectura |
 | `e3486e1` | **Bloqueo por deuda vencida**: el cliente queda "En mora" (y no puede comprar a crédito en esa tienda) si tiene cualquier cuota vencida sin pagar, aunque aún no tenga interés moratorio cargado (`desglose`: días de mora desde la cuota vencida más antigua, 30/360). Prueba en `cuentas.test.ts` |
 | `e3486e1` | **Detalles de la compra** (revisión de otra IA): Ítems muestra "Crédito S/ X" (precio de crédito, distinto del contado). Simulación con resumen fijo arriba: cliente, compra y disponible después. La última cuota distinta (p. ej. 8.38 vs 8.36) es intencional: absorbe el redondeo para que el saldo termine en 0.00 |
-| `4808fc5` | **Animación "Compra registrada"** (mockup del usuario, skill impeccable `animate`): `ExitoRobot` con 3 poses recortadas del mockup (`public/exito-robot-1..3.webp`, fondo quitado por relleno de región según el tinte menta). Secuencia CSS (`exito-*` en `index.css`): llega con rebote y sombra (0–650 ms) → gesto de aprobación con salto (800 ms) → pulgar arriba (1450 ms) con check verde y destellos → título "¡Compra registrada con éxito!" (1650 ms) → detalle (1850 ms) y botones (1950 ms); luego flota suave. Movimiento reducido: solo la pose final, sin saltos ni bucles. `SuccessLayout` acepta `hero` (Pago registrado sigue con el check de siempre); el título ya no muestra recuadro de foco. Skill **impeccable** instalada en `~/.claude/skills/impeccable` |
+| `4808fc5` | Animación del robot en "Compra registrada" (3 poses recortadas del mockup con CSS). **Quitada después**: al usuario no le gustó (poco fluida); la pantalla volvió al check de siempre. Skill **impeccable** instalada en `~/.claude/skills/impeccable` |
 
 ## Decisiones tomadas
 
@@ -74,6 +74,7 @@
 - Admin de negocio: siempre tiene cuenta de cliente con su DNI (se crea con la misma contraseña al aceptarse su negocio). Un cliente que quiera ser admin envía la solicitud de negocio con su DNI; al aceptarse conserva su contraseña de cliente y la de negocio es la de la solicitud.
 - Clientes se registran solo desde Registrar compra ("Nuevo cliente"), no desde la pantalla Clientes.
 - Condiciones del cliente: se editan solo en Clientes → Editar; la compra las hereda en solo lectura y guarda una copia (compras pasadas no cambian).
+- La PC del usuario tiene apagados los "Efectos de animación" de Windows: el navegador pide movimiento reducido. Probar animaciones también así.
 - Bloqueo de compras: si el cliente tiene una deuda **vencida o en mora** en esa tienda (cualquier cuota vencida sin pagar), hasta regularizarla. Con deuda al día sigue comprando hasta su límite.
 - Registro de cliente guarda solo DNI, nombre y contraseña; correo, celular y fecha de nacimiento aún no se guardan (marcado `ponytail:` en el mock).
 - Admin Negocio: barra inferior solo con Inicio, Clientes y Productos (sin "Más" ni "Compras"); Cuentas por cobrar y Registrar compra se abren desde el inicio.

@@ -3,7 +3,6 @@ import { useEffect } from 'react'
 import { useParams } from 'react-router'
 import { useCompraDraft } from '@/app/stores/compraDraft'
 import { ModalidadChip } from '@/features/shared-views'
-import { ExitoRobot } from './ExitoRobot'
 import { useCliente, usePlan } from '@/services/queries'
 import { Money } from '@/shared/components/Money'
 import { QueryView } from '@/shared/components/States'
@@ -25,8 +24,7 @@ export default function CompraRegistradaPage() {
 
   return (
     <SuccessLayout
-      title="¡Compra registrada con éxito!"
-      hero={<ExitoRobot />}
+      title="Compra registrada"
       actions={
         <>
           {enMeses && (
