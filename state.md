@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-02 (commit `4ae3859`).
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-03 (commit `c2450fa`).
 
 ## Contexto
 
@@ -71,7 +71,7 @@
 | `4ae3859` | **Título del inicio del negocio** (ajustado con impeccable `typeset`): ya no dice "Hola" ni el nombre de la persona; un solo título "Rubro Tienda" (p. ej. "Bodega Doña Rosa") con jerarquía por peso y color: rubro en semibold con el acento del rol (`rol-negocio`) y nombre en extrabold tinta; sin raya ni guion (color y peso ya separan; el usuario lo pidió); tamaño fluido `clamp(30px, 9.2vw, 38px)`, interlineado 1.14 para no cortar la "g", hasta 2 líneas balanceadas. Se quitó la etiqueta naranja "Administrador de negocio". Robot alineado con el botón (ver fila siguiente) (p. ej. "Bodega - Doña Rosa", "Peluquería - Estilo"; si el nombre ya empieza con el rubro no lo repite). `ResumenNegocio.tienda` (`nombre`, `rubro`) nuevo en contrato y mock. |
 | `4ae3859` | **Fila "Registrar compra" + robot** (impeccable `layout`): el botón y el robot van en una fila con el mismo borde superior; el robot toma la altura del botón (`h-[calc(100%+28px)]`, anclado arriba) y baja 28 px para que su cuerpo cortado quede detrás de "Por cobrar". El botón conserva su diseño (contenido repartido arriba/abajo); su texto se ajusta al ancho (`clamp`) para que en 320 px no crezca de más y tape al robot. Verificado a 390 y 320 px |
 
-| _(sin commit)_ | **Registro de cliente guarda todos sus datos**: correo, celular y fecha de nacimiento se guardan en el usuario (antes se descartaban). Al aceptar una postulación, el admin y su cuenta de cliente guardan correo y celular. Prueba en `cuentas.test.ts` |
+| `c2450fa` | **Registro de cliente guarda todos sus datos**: correo, celular y fecha de nacimiento se guardan en el usuario (antes se descartaban). Al aceptar una postulación, el admin y su cuenta de cliente guardan correo y celular. Prueba en `cuentas.test.ts` |
 
 ## Decisiones tomadas
 
