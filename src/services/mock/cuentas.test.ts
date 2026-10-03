@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '@/app/stores/session'
 import type { Credenciales } from '@/models'
 import { mockApi as api, resetMockDb } from './index'
@@ -21,6 +21,18 @@ describe('cuentas por DNI', () => {
   it('un DNI solo tiene una cuenta de cliente', async () => {
     const input = { dni: '45678912', nombres: 'Juan', apellidos: 'Pérez', fechaNacimiento: '1988-03-14', correo: 'j@x.com', celular: '912345678', password: 'secreto' }
     await expect(api.auth.registrarCliente(input)).rejects.toMatchObject({ code: 'DNI_REGISTRADO' })
+  })
+
+  it('el registro de cliente guarda correo, celular y fecha de nacimiento', async () => {
+    const guardado: Record<string, string> = {}
+    vi.stubGlobal('localStorage', { getItem: (k: string) => guardado[k] ?? null, setItem: (k: string, v: string) => (guardado[k] = v) })
+    try {
+      await api.auth.registrarCliente({ dni: '55556666', nombres: 'Eva', apellidos: 'Soto', fechaNacimiento: '1990-05-20', correo: 'e@x.com', celular: '987654321', password: 'secreto' })
+      const usuario = JSON.parse(guardado['kipu-mock-db']).usuarios.find((u: { usuario: string }) => u.usuario === '55556666')
+      expect(usuario).toMatchObject({ rol: 'CLIENTE', nombre: 'Eva Soto', correo: 'e@x.com', celular: '987654321', fechaNacimiento: '1990-05-20' })
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('aceptar un negocio crea admin y cliente; si ya era cliente conserva su cuenta', async () => {

@@ -25,7 +25,7 @@ import { Decimal, gtMoney, sumMoney, toMoney } from '@/shared/lib/decimal'
 import { calcularCredito, cicloDeCompra, dias360 } from '@/shared/lib/credito'
 import { todayISO } from '@/shared/lib/format'
 import type { Api } from '../contracts'
-import { createSeed, DB_VERSION, type MockCliente, type MockCompra, type MockDb, type MockPostulacion } from './seed'
+import { createSeed, DB_VERSION, type MockCliente, type MockCompra, type MockDb, type MockPostulacion, type MockUsuario } from './seed'
 
 const STORAGE_KEY = 'kipu-mock-db'
 
@@ -270,10 +270,10 @@ function assertUsuarioLibre(usuario: string, rol: Sesion['rol'], exceptoId?: str
  * Acceso del admin de una tienda. También le crea su cuenta de cliente con el mismo DNI y contraseña,
  * salvo que ya fuera cliente (se registró antes y luego solicitó su negocio): esa cuenta se conserva.
  */
-function crearAdmin(usuario: string, password: string, nombre: string, tiendaId: string) {
-  db.usuarios.push({ id: nextId('u'), usuario, password, nombre, rol: 'ADMIN_NEGOCIO', tiendaId })
+function crearAdmin(usuario: string, password: string, nombre: string, tiendaId: string, contacto: Pick<MockUsuario, 'correo' | 'celular'> = {}) {
+  db.usuarios.push({ id: nextId('u'), usuario, password, nombre, rol: 'ADMIN_NEGOCIO', tiendaId, ...contacto })
   if (!db.usuarios.some((u) => u.usuario === usuario && u.rol === 'CLIENTE')) {
-    db.usuarios.push({ id: nextId('u'), usuario, password, nombre, rol: 'CLIENTE' })
+    db.usuarios.push({ id: nextId('u'), usuario, password, nombre, rol: 'CLIENTE', ...contacto })
   }
 }
 
@@ -293,13 +293,12 @@ export const mockApi: Api = {
       }
       return { usuarioId: u.id, nombre: u.nombre, rol: u.rol, tiendaId: u.tiendaId, token: `mock-${u.id}` }
     },
-    async registrarCliente({ dni, nombres, apellidos, password }) {
+    async registrarCliente({ dni, nombres, apellidos, fechaNacimiento, correo, celular, password }) {
       await delay(500)
       if (db.usuarios.some((u) => u.usuario === dni && u.rol === 'CLIENTE')) {
         throw new ApiError('DNI_REGISTRADO', 'DNI ya registrado', { dni: 'Este DNI ya tiene una cuenta de cliente' })
       }
-      // ponytail: correo, celular y fecha de nacimiento no se guardan (cada tienda registra los datos del cliente que usa); guardarlos cuando haya backend
-      db.usuarios.push({ id: nextId('u'), usuario: dni, password, nombre: `${nombres} ${apellidos}`, rol: 'CLIENTE' })
+      db.usuarios.push({ id: nextId('u'), usuario: dni, password, nombre: `${nombres} ${apellidos}`, rol: 'CLIENTE', correo, celular, fechaNacimiento })
       save()
     },
     async logout() {
@@ -353,7 +352,7 @@ export const mockApi: Api = {
         adminUsuario: p.dni,
       }
       db.tiendas.push(tienda)
-      crearAdmin(p.dni, p.password, `${p.nombres} ${p.apellidos}`, tienda.id)
+      crearAdmin(p.dni, p.password, `${p.nombres} ${p.apellidos}`, tienda.id, { correo: p.correo, celular: p.celular })
       db.postulaciones = db.postulaciones.filter((x) => x.id !== id)
       // Pendiente: correo de aceptación al responsable
       save()

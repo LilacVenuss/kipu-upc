@@ -10,6 +10,10 @@ export interface MockUsuario {
   rol: Rol
   /** Solo ADMIN_NEGOCIO. El CLIENTE ve los registros de todas las tiendas con su DNI (`usuario`). */
   tiendaId?: string
+  /** Datos de contacto del registro (cliente) o de la postulación (admin de negocio) */
+  correo?: string
+  celular?: string
+  fechaNacimiento?: string
 }
 
 export interface MockCargos {
