@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-03 (commit `c2450fa`).
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-21 (commit `a04ab02`).
 
 ## Contexto
 
@@ -73,6 +73,8 @@
 
 | `c2450fa` | **Registro de cliente guarda todos sus datos**: correo, celular y fecha de nacimiento se guardan en el usuario (antes se descartaban). Al aceptar una postulación, el admin y su cuenta de cliente guardan correo y celular. Prueba en `cuentas.test.ts` |
 
+| `a04ab02` | **Una contraseña por persona y correo único** (preparación para Supabase): todas las cuentas de un DNI (negocio y cliente) comparten la contraseña. Postular un negocio con un DNI que ya tiene cuenta exige su contraseña actual (`PASSWORD_ACTUAL`); al aceptarse, el admin usa esa contraseña. Cambiar la contraseña del admin desde Tiendas la cambia también en su cuenta de cliente. Un correo solo puede estar registrado con un DNI (`CORREO_REGISTRADO`, también contra postulaciones pendientes). Textos de ayuda en Correo y Contraseña del registro de cliente, de negocio y del formulario de tienda. Pruebas en `cuentas.test.ts` |
+
 ## Decisiones tomadas
 
 - **Diseño**: paleta Kipu (#16E085, #00B86B, #064E3B, #A7F3D0, #ECFDF5, #FAFCF8, #17211C), Plus Jakarta Sans. Botón primario = esmeralda con **texto verde oscuro** (blanco sobre verde no pasa contraste AA).
@@ -81,7 +83,8 @@
 - Botones con carga: el texto no se mueve (spinner en el lugar del icono o superpuesto).
 - Montos y tasas como **string** (sin floats); tasas con ≥7 decimales, dinero con 2. Cálculo financiero en `shared/lib/credito.ts` (lo usa el mock como backend; la UI solo calcula las fechas del ciclo para mostrarlas). La compra hereda las condiciones del cliente en esa tienda: no se editan al comprar. La mora de la semilla sigue siendo ilustrativa.
 - Acceso del cliente: se registra solo (`/registro/cliente`) con DNI + contraseña. Las tiendas lo registran con su DNI (sin contraseña) y él ve sus deudas en todas. Un DNI: una cuenta de cliente; puede además ser admin de tienda (al ingresar elige rol si ambas contraseñas coinciden).
-- Admin de negocio: siempre tiene cuenta de cliente con su DNI (se crea con la misma contraseña al aceptarse su negocio). Un cliente que quiera ser admin envía la solicitud de negocio con su DNI; al aceptarse conserva su contraseña de cliente y la de negocio es la de la solicitud.
+- Admin de negocio: siempre tiene cuenta de cliente con su DNI. **Una sola contraseña por persona** (2026-10-21): un cliente que quiera ser admin envía la solicitud con su DNI y su contraseña actual. Correo único por DNI (servirá para recuperar la contraseña).
+- Supabase (plan acordado 2026-10-21): un usuario de Supabase Auth por persona con su **correo real**; los roles son filas en CUENTA. Login por DNI vía Edge Function (busca el correo del DNI en PERSONA, inicia sesión, devuelve roles; si tiene dos, "¿Cómo quieres ingresar?"). "Olvidé mi contraseña" con el envío de Supabase al correo real. Cálculos de compra/pago, aceptar postulación y crear usuarios en Edge Functions (reutilizan `credito.ts`). Nueva implementación `src/services/supabase` del `Api`, activada con `VITE_API_MODE=supabase`; RLS obligatorio en todas las tablas.
 - Clientes se registran solo desde Registrar compra ("Nuevo cliente"), no desde la pantalla Clientes, y recién se guardan al presionar "Registrar compra" en la simulación.
 - Condiciones del cliente: se editan solo en Clientes → Editar; la compra las hereda en solo lectura y guarda una copia (compras pasadas no cambian).
 - La PC del usuario tiene apagados los "Efectos de animación" de Windows: el navegador pide movimiento reducido. Probar animaciones también así.
