@@ -28,7 +28,6 @@ function schemaFor() {
       documento: requerido().regex(/^\d{8,12}$/, 'Documento de 8 a 12 dígitos'),
       telefono: opcional.refine((v) => v === '' || /^\d{6,12}$/.test(v), 'Teléfono no válido'),
       direccion: opcional,
-      moneda: z.enum(['PEN', 'USD']),
       tipoTasa: z.enum(['NOMINAL', 'EFECTIVA']),
       periodoTasa: z.enum(['ANUAL', 'MENSUAL']),
       capitalizacion: z.enum(['DIARIA', 'MENSUAL']),
@@ -56,7 +55,6 @@ function toValues(c?: Cliente): Values {
     documento: c?.documento ?? '',
     telefono: c?.telefono ?? '',
     direccion: c?.direccion ?? '',
-    moneda: k?.moneda ?? 'PEN',
     tipoTasa: k?.tipoTasa ?? 'EFECTIVA',
     periodoTasa: k?.periodoTasa ?? 'ANUAL',
     capitalizacion: k?.capitalizacion ?? 'MENSUAL',
@@ -81,7 +79,7 @@ function toInput(v: Values): ClienteInput {
     telefono: v.telefono || undefined,
     direccion: v.direccion || undefined,
     condiciones: {
-      moneda: v.moneda,
+      moneda: 'PEN',
       tipoTasa: v.tipoTasa,
       periodoTasa: v.periodoTasa,
       capitalizacion: v.tipoTasa === 'NOMINAL' ? v.capitalizacion : undefined,
@@ -172,7 +170,6 @@ function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnT
   })
   const { errors } = form.formState
   const reg = form.register
-  const moneda = form.watch('moneda')
 
   const submit = form.handleSubmit(async (v) => {
     try {
@@ -231,14 +228,6 @@ function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnT
       </Field>
 
       <SectionTitle>Condiciones financieras</SectionTitle>
-      <Field label="Moneda" error={errors.moneda?.message}>
-        {(a) => (
-          <SelectInput {...a} {...reg('moneda')}>
-            <option value="PEN">Soles (S/)</option>
-            <option value="USD">Dólares (US$)</option>
-          </SelectInput>
-        )}
-      </Field>
 
       <TasaFields
         form={form}
@@ -255,7 +244,7 @@ function ClienteForm({ cliente, guardar }: { cliente?: Cliente; guardar: ReturnT
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Límite de crédito" info="Deuda máxima permitida. Ninguna compra puede superarlo." error={errors.limiteCredito?.message}>
-          {(a) => <MoneyInput {...a} simbolo={monedaSimbolo(moneda)} {...reg('limiteCredito')} />}
+          {(a) => <MoneyInput {...a} simbolo={monedaSimbolo('PEN')} {...reg('limiteCredito')} />}
         </Field>
         <Field label="Máx. meses" info="Plazo máximo para compras en meses." error={errors.maxMeses?.message}>
           {(a) => <TextInput {...a} inputMode="numeric" className="num" {...reg('maxMeses')} />}

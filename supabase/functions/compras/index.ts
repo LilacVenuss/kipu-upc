@@ -39,7 +39,7 @@ function validarNuevo(c: Body, tiendaId: string) {
   exigir(mayorDeEdad(texto(c.fechaNacimiento)), 'fechaNacimiento', 'Debe ser mayor de 18 años')
   exigir(RE.documento.test(documento), 'documento', 'Documento de 8 a 12 dígitos')
   exigir(!telefono || RE.telefono.test(telefono), 'telefono', 'Teléfono no válido')
-  exigir(['PEN', 'USD'].includes(k.moneda), 'moneda', 'Moneda no válida')
+  exigir(k.moneda === 'PEN', 'moneda', 'Solo se permite soles')
   for (const [tipo, periodo, cap, tasa] of [['tipoTasa', 'periodoTasa', 'capitalizacion', 'tasa'], ['tipoTasaMoratoria', 'periodoTasaMoratoria', 'capitalizacionMoratoria', 'tasaMoratoria']]) {
     exigir(['NOMINAL', 'EFECTIVA'].includes(k[tipo]), tipo, 'Tipo de tasa no válido')
     exigir(['ANUAL', 'MENSUAL'].includes(k[periodo]), periodo, 'Período no válido')

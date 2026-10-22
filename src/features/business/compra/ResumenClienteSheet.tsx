@@ -46,7 +46,6 @@ export function ResumenClienteSheet({ cliente: c, onClose }: { cliente: Cliente 
               </DataRow>
               <DataRow label="Fecha de corte">Día {k.diaCorte}</DataRow>
               <DataRow label="Fecha de pago">Día {k.diaPago}</DataRow>
-              <DataRow label="Moneda">{k.moneda === 'PEN' ? 'Soles' : 'Dólares'}</DataRow>
             </DataList>
           </div>
           <Button variant="secondary" className="mt-4" onClick={onClose}>

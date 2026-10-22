@@ -109,7 +109,7 @@ export type ItemCatalogoInput = Omit<Producto, 'id'> | Omit<Servicio, 'id'>
 
 /* ---------- Clientes ---------- */
 
-export type Moneda = 'PEN' | 'USD'
+export type Moneda = 'PEN'
 export type TipoTasa = 'NOMINAL' | 'EFECTIVA'
 export type PeriodoTasa = 'ANUAL' | 'MENSUAL'
 export type Capitalizacion = 'DIARIA' | 'MENSUAL'

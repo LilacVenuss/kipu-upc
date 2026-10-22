@@ -3,7 +3,7 @@ import { Decimal } from './decimal'
 
 const LOCALE = 'es-PE'
 
-const monedaNombre: Record<Moneda, string> = { PEN: 'soles', USD: 'dólares' }
+const monedaNombre: Record<Moneda, string> = { PEN: 'soles' }
 
 const moneyFormatters = new Map<Moneda, Intl.NumberFormat>()
 function moneyFormatter(moneda: Moneda) {
@@ -32,7 +32,7 @@ export function moneyLabel(value: Money, moneda: Moneda): string {
 }
 
 export function monedaSimbolo(moneda: Moneda): string {
-  return moneda === 'PEN' ? 'S/' : 'US$'
+  return moneda === 'PEN' ? 'S/' : moneda
 }
 
 /** Muestra la tasa con al menos 7 decimales, sin redondear decimales extra. */

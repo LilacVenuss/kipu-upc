@@ -5,7 +5,7 @@ import { formatDate, formatMoney, formatRate, tasaSigla } from './format'
 describe('format', () => {
   it('formatea dinero con 2 decimales sin floats', () => {
     expect(formatMoney('1234.5', 'PEN')).toMatch(/1,234\.50/)
-    expect(formatMoney('0.1', 'USD')).toMatch(/0\.10/)
+    expect(formatMoney('0.1', 'PEN')).toMatch(/0\.10/)
   })
 
   it('muestra tasas con mínimo 7 decimales y conserva más', () => {

@@ -125,8 +125,7 @@ export default function CompraClientePage() {
                               <span className="num font-semibold text-text">{formatShortDate(ciclo.fechaPago)}</span>
                             </span>
                             <span className="block text-sm whitespace-nowrap text-muted">
-                              <Rate value={c.condiciones.tasa} tipo={c.condiciones.tipoTasa} periodo={c.condiciones.periodoTasa} className="font-semibold text-text" /> ·{' '}
-                              {c.condiciones.moneda === 'PEN' ? 'Soles' : 'Dólares'}
+                              <Rate value={c.condiciones.tasa} tipo={c.condiciones.tipoTasa} periodo={c.condiciones.periodoTasa} className="font-semibold text-text" />
                             </span>
                           </>
                         )}

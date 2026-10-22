@@ -175,9 +175,6 @@ export default function CompraModalidadPage() {
           <DataRow label="Tasa">
             <Rate value={k.tasa} tipo={k.tipoTasa} periodo={k.periodoTasa} />
           </DataRow>
-          <DataRow label="Moneda">
-            {k.moneda === "PEN" ? "Soles" : "Dólares"}
-          </DataRow>
         </DataList>
       </Card>
     </ScreenLayout>
