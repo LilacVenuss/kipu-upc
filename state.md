@@ -83,6 +83,8 @@
 
 | `30ddb9a` | **Interés moratorio calculado** (ya no se carga a mano): `moraPendiente()` en `credito.ts` (y su copia del servidor, con prueba de paridad): por cada cuota vencida sin pagar, monto de la cuota × tasa moratoria efectiva (la copiada en la compra: tipo, período, capitalización) por los días de atraso 30/360, redondeo por cuota. Lo usan la app (Supabase y mock) para deuda/estado de cuenta y la función `pagos` para cobrarlo. Migración `20261021000200_mora_calculada.sql` (aplicada): se quitó `cliente.mora` y `registrar_pago` ya no la reinicia. En mora = alguna cuota vencida. Mock sin `cargos` (`DB_VERSION = 11`). Verificado: Juan en la bodega, 50 días de atraso sobre S/ 76.51 a TEA 30 % → S/ 2.84; 35/35 pruebas de punta a punta |
 
+| _(sin commit)_ | **Supabase no se pausa**: tarea de Windows "Kipu - mantener Supabase activo" (miércoles 20:00; si la PC estaba apagada, corre al prenderla) ejecuta `scripts/mantener-activo.ps1`, que inicia sesión con la cuenta de prueba 10203040 y anota el resultado en `%LOCALAPPDATA%\kipu\mantener-activo.log`. Probada: OK. Para quitarla: `Unregister-ScheduledTask -TaskName 'Kipu - mantener Supabase activo'` |
+
 ## Decisiones tomadas
 
 - **Diseño**: paleta Kipu (#16E085, #00B86B, #064E3B, #A7F3D0, #ECFDF5, #FAFCF8, #17211C), Plus Jakarta Sans. Botón primario = esmeralda con **texto verde oscuro** (blanco sobre verde no pasa contraste AA).
