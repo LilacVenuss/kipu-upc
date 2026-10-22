@@ -71,7 +71,9 @@ try {
   const arroz = items!.find((i) => i.nombre.startsWith('Arroz'))!
   const azucar = items!.find((i) => i.nombre.startsWith('Azúcar'))!
   const aceite = items!.find((i) => i.nombre.startsWith('Aceite'))!
-  const stockAntes = (arroz.producto as unknown as { stock: number }).stock
+  // Cada corrida compra 2 arroces: se repone el stock para que la prueba del límite no choque con "sin stock"
+  await admin.from('producto').update({ stock: 30 }).eq('item_id', arroz.id)
+  const stockAntes = 30
 
   r = await llamar('compras', { accion: 'simular', draft: { clienteId: juanBodega, items: [{ itemId: arroz.id, cantidad: 1 }], modalidad: 'AL_CORTE' } }, rosa)
   check('Juan en mora no puede comprar en la bodega', r.body.code === 'CLIENTE_EN_MORA', r.body)

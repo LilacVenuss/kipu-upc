@@ -81,6 +81,8 @@
 | `d860e7b` | Commit de la base de datos y las funciones del servidor en Supabase (filas anteriores) |
 | `740ee73` | **Pantallas conectadas a Supabase**: `src/services/supabase/` (`conexion.ts` cliente con sesión en sessionStorage + `q()` e `invocar()` que traducen errores a `ApiError`; `mapeo.ts` filas → modelos y derivados: deuda, estado, cumplido, cuotas, plan, estado de cuenta, con `mapeo.test.ts`; `index.ts` = `supabaseApi`). Lecturas directas con RLS filtrando siempre por la tienda o el DNI de la sesión; escrituras con reglas por Edge Functions; imágenes del catálogo se suben al bucket `productos/<tienda>/`. `services/index.ts` carga Supabase solo si `VITE_API_MODE=supabase` (import dinámico; `.env.local` ya está en supabase). Limitaciones: `clientes.create` y `tiendas.create` no existen en Supabase (clientes desde Registrar compra; tiendas al aceptar postulaciones); un cliente con cuenta propia no puede ser editado en sus datos personales por la tienda (solo condiciones). **Recuperar contraseña**: contrato `auth.recuperar` / `auth.cambiarPassword`; enlace "¿Olvidaste tu contraseña?" en el login, pantallas `/recuperar` (DNI → correo enmascarado) y `/restablecer` (nueva contraseña con la sesión del enlace). Auth de Supabase: site_url `http://localhost:5173`, redirect `/restablecer`, sin confirmación de correo, 1 correo por minuto. Plantilla en español lista en `supabase/templates/recuperar.html` pero desactivada: el plan gratuito no deja cambiar plantillas sin SMTP propio. Verificado en Chrome: login (elegir rol), inicio, clientes, catálogo, cobros, compra completa, pago, vistas del cliente en dos tiendas, admin del sistema, cerrar sesión |
 
+| _(sin commit)_ | **Interés moratorio calculado** (ya no se carga a mano): `moraPendiente()` en `credito.ts` (y su copia del servidor, con prueba de paridad): por cada cuota vencida sin pagar, monto de la cuota × tasa moratoria efectiva (la copiada en la compra: tipo, período, capitalización) por los días de atraso 30/360, redondeo por cuota. Lo usan la app (Supabase y mock) para deuda/estado de cuenta y la función `pagos` para cobrarlo. Migración `20261021000200_mora_calculada.sql` (aplicada): se quitó `cliente.mora` y `registrar_pago` ya no la reinicia. En mora = alguna cuota vencida. Mock sin `cargos` (`DB_VERSION = 11`). Verificado: Juan en la bodega, 50 días de atraso sobre S/ 76.51 a TEA 30 % → S/ 2.84; 35/35 pruebas de punta a punta |
+
 ## Decisiones tomadas
 
 - **Diseño**: paleta Kipu (#16E085, #00B86B, #064E3B, #A7F3D0, #ECFDF5, #FAFCF8, #17211C), Plus Jakarta Sans. Botón primario = esmeralda con **texto verde oscuro** (blanco sobre verde no pasa contraste AA).
@@ -134,10 +136,12 @@
 - **Correo de recuperación real**: hoy solo llega a miembros del equipo del proyecto en Supabase. Falta SMTP propio (Resend/Brevo) en Authentication → Emails → SMTP Settings; después descomentar `[auth.email.template.recovery]` en `config.toml`, `npx supabase config push`, y probar con una cuenta con correo real (las de prueba son `@kipu.test`).
 - Al publicar la app: agregar `https://<dominio>/restablecer` a las redirecciones y cambiar `site_url`.
 
-- Correos de postulación (aceptada / denegada): pendientes, marcados en `services/mock/index.ts`.
-- Hacer funcionales: captcha "No soy un robot" y "¿Olvidaste tu contraseña?".
-- Confirmar con el profesor: regla de modalidades mixtas, moneda de la tienda (catálogo muestra PEN fijo).
-- Decisiones de backend (ver plan): endpoints, auth definitiva, cálculo de mora real, mover `credito.ts` al backend, subida de imágenes, persistencia.
+- Confirmar con el profesor la base del interés moratorio: hoy es la cuota completa vencida (capital + interés compensatorio de esa cuota) y el compensatorio no sigue corriendo durante el atraso.
+- **Montos en dos monedas**: "Por cobrar" del inicio del negocio suma soles y dólares juntos (moneda fija PEN). Separar por moneda o confirmar con el profesor que una tienda usa una sola moneda.
+- Correos de postulación (aceptada / denegada): pendientes, marcados en las funciones `postulaciones`.
+- Captcha "No soy un robot": solo visual.
+- Publicar la app (p. ej. Vercel) con las variables de `.env.local`.
+- Confirmar con el profesor: regla de modalidades mixtas, moneda de la tienda.
 - Mejora opcional: dividir el bundle por rol (Vite avisa >500 kB).
 
 ## Convenciones de trabajo

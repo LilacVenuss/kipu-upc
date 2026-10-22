@@ -70,6 +70,22 @@ export function tasaEfectiva(k: Pick<Condiciones, 'tipoTasa' | 'periodoTasa' | '
   return tasa.times(cap).dividedBy(periodo).plus(1).pow(new Decimal(dias).dividedBy(cap)).minus(1)
 }
 
+/**
+ * Interés moratorio pendiente: por cada cuota vencida y sin pagar,
+ * monto de la cuota × tasa moratoria efectiva por los días de atraso (30/360).
+ */
+export function moraPendiente(
+  cuotas: { cuota: Money; fechaVencimiento: ISODate }[],
+  k: Pick<Condiciones, 'tipoTasa' | 'periodoTasa' | 'capitalizacion' | 'tasa'>,
+  hoy: ISODate,
+): Money {
+  return toMoney(
+    cuotas
+      .filter((q) => q.fechaVencimiento < hoy)
+      .reduce((s, q) => s.plus(toMoney(new Decimal(q.cuota).times(tasaEfectiva(k, dias360(q.fechaVencimiento, hoy))))), new Decimal(0)),
+  )
+}
+
 export function calcularCredito(capital: Money, k: Condiciones, fechaCompra: ISODate, plazoMeses: number | null) {
   const { fechaCorte, fechaPago } = cicloDeCompra(fechaCompra, k.diaCorte, k.diaPago)
   const diasPrevios = Math.max(0, dias360(fechaCompra, fechaPago))

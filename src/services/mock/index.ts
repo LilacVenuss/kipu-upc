@@ -1,6 +1,6 @@
 /**
  * Implementación MOCK de los contratos.
- * Las compras se calculan con las reglas del enunciado (`shared/lib/credito.ts`); la mora de la semilla es ilustrativa.
+ * Las compras y la mora se calculan con las reglas del enunciado (`shared/lib/credito.ts`).
  */
 import { getSesion } from '@/app/stores/session'
 import {
@@ -22,7 +22,7 @@ import {
   type Tienda,
 } from '@/models'
 import { Decimal, gtMoney, sumMoney, toMoney } from '@/shared/lib/decimal'
-import { calcularCredito, cicloDeCompra, dias360 } from '@/shared/lib/credito'
+import { calcularCredito, cicloDeCompra, dias360, moraPendiente } from '@/shared/lib/credito'
 import { todayISO } from '@/shared/lib/format'
 import type { Api } from '../contracts'
 import { createSeed, DB_VERSION, type MockCliente, type MockCompra, type MockDb, type MockPostulacion, type MockUsuario } from './seed'
@@ -88,15 +88,21 @@ function desglose(cli: MockCliente): DesgloseDeuda {
   const capital = sumMoney(vigentes.map((c) => c.total))
   // Interés = lo que falta pagar − capital (incluye el período previo capitalizado en compras en meses)
   const interes = toMoney(Decimal.max(0, new Decimal(sumMoney(vigentes.flatMap((c) => c.cronograma.slice(c.cuotasPagadas).map((q) => q.cuota)))).minus(capital)))
-  const tieneDeuda = vigentes.length > 0
-  const mora = tieneDeuda ? cli.cargos.mora : '0.00'
-  // En mora si hay una cuota vencida sin pagar, aunque aún no se haya cargado interés moratorio
   const hoy = todayISO()
+  // Interés moratorio de las cuotas vencidas, con la tasa moratoria copiada en cada compra
+  const mora = sumMoney(
+    vigentes.map((c) => {
+      const k = c.condiciones ?? cli.condiciones
+      const pendientes = c.cronograma.slice(c.cuotasPagadas).map((q) => ({ cuota: q.cuota, fechaVencimiento: q.fechaVencimiento }))
+      return moraPendiente(pendientes, { tipoTasa: k.tipoTasaMoratoria, periodoTasa: k.periodoTasaMoratoria, capitalizacion: k.capitalizacionMoratoria, tasa: k.tasaMoratoria }, hoy)
+    }),
+  )
+  // En mora si hay una cuota vencida sin pagar
   const vencida = vigentes
     .flatMap((c) => c.cronograma.slice(c.cuotasPagadas).map((q) => q.fechaVencimiento))
     .filter((f) => f < hoy)
     .sort()[0]
-  const diasMora = tieneDeuda ? Math.max(cli.cargos.diasMora, vencida ? dias360(vencida, hoy) : 0) : 0
+  const diasMora = vencida ? dias360(vencida, hoy) : 0
   return {
     clienteId: cli.id,
     moneda: cli.condiciones.moneda,
@@ -110,7 +116,7 @@ function desglose(cli: MockCliente): DesgloseDeuda {
 
 function toCliente(cli: MockCliente): Cliente {
   const d = desglose(cli)
-  const { tiendaId: _t, cargos: _c, ...rest } = cli
+  const { tiendaId: _t, ...rest } = cli
   const alDia = !gtMoney(d.total, '0')
   return clone({
     ...rest,
@@ -181,7 +187,7 @@ function nuevoCliente(input: ClienteInput, tiendaId: string, id: string): MockCl
   if (db.clientes.some((c) => c.tiendaId === tiendaId && c.documento === input.documento)) {
     throw new ApiError('DOCUMENTO_EXISTE', 'Documento ya registrado', { documento: 'Documento ya registrado' })
   }
-  return { ...clone(input), nombre: `${input.nombres} ${input.apellidos}`, id, tiendaId, cargos: { mora: '0.00', diasMora: 0 } }
+  return { ...clone(input), nombre: `${input.nombres} ${input.apellidos}`, id, tiendaId }
 }
 
 function clienteDeTienda(id: string): MockCliente {
@@ -664,7 +670,6 @@ export const mockApi: Api = {
         c.estado = 'PAGADA'
         c.cuotasPagadas = c.cronograma.length
       }
-      cli.cargos = { mora: '0.00', diasMora: 0 }
       db.pagos.push(pago)
       save()
       const { tiendaId: _t, ...rest } = pago

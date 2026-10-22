@@ -99,10 +99,10 @@ const tinte = await item(pelu.id, { tipo: 'SERVICIO', nombre: 'Tinte completo', 
 const condBodega = { moneda: 'PEN', tipo_tasa: 'NOMINAL', periodo_tasa: 'ANUAL', capitalizacion: 'DIARIA', tasa: '18', tipo_tasa_moratoria: 'EFECTIVA', periodo_tasa_moratoria: 'ANUAL', tasa_moratoria: '30', limite_credito: '500', max_meses: 6, dia_corte: 20, dia_pago: 1 }
 const condPelu = { moneda: 'PEN', tipo_tasa: 'EFECTIVA', periodo_tasa: 'MENSUAL', tasa: '2.5', tipo_tasa_moratoria: 'EFECTIVA', periodo_tasa_moratoria: 'MENSUAL', tasa_moratoria: '4', limite_credito: '400', max_meses: 4, dia_corte: 5, dia_pago: 15 }
 
-async function cliente(tiendaId: string, dni: string, cond: Record<string, unknown>, mora = '0') {
-  return ok(await db.from('cliente').insert({ tienda_id: tiendaId, dni, ...cond, mora }).select('*').single()) as Record<string, unknown> & { id: string }
+async function cliente(tiendaId: string, dni: string, cond: Record<string, unknown>) {
+  return ok(await db.from('cliente').insert({ tienda_id: tiendaId, dni, ...cond }).select('*').single()) as Record<string, unknown> & { id: string }
 }
-const juanBodega = await cliente(bodega.id, '45678912', condBodega, '3.20')
+const juanBodega = await cliente(bodega.id, '45678912', condBodega)
 const luisBodega = await cliente(bodega.id, '47258369', condBodega)
 const juanPelu = await cliente(pelu.id, '45678912', condPelu)
 const rosaPelu = await cliente(pelu.id, '41526374', condPelu)
@@ -128,7 +128,7 @@ async function comprar(cli: Record<string, unknown> & { id: string }, lineas: [I
   ) as string
 }
 
-// Juan en la bodega: compra antigua ya vencida → En mora (no puede comprar ahí)
+// Juan en la bodega: compra antigua ya vencida → En mora (no puede comprar ahí) y con interés moratorio
 await comprar(juanBodega, [[arroz, 2], [leche, 6]], dias(-75), null)
 // Luis: compra ya pagada → cliente cumplido (estrella)
 const compraLuis = await comprar(luisBodega, [[leche, 4]], dias(-60), null)

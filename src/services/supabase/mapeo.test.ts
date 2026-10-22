@@ -19,12 +19,16 @@ function compra(id: string, total: number, cuotas: [string, number, number][], p
     tipo_tasa: 'NOMINAL',
     periodo_tasa: 'ANUAL',
     tasa: 18,
+    tipo_tasa_moratoria: 'EFECTIVA',
+    periodo_tasa_moratoria: 'ANUAL',
+    capitalizacion_moratoria: null,
+    tasa_moratoria: 30,
     compra_item: [{ linea: 1, item_id: null, nombre: 'Arroz', tipo: 'PRODUCTO', cantidad: 2, precio_credito: 24 }],
     cuota: cuotas.map(([fecha, interes, amortizacion], i) => ({ numero: i + 1, fecha_vencimiento: fecha, interes, amortizacion, saldo: 0 })),
   }
 }
 
-function cliente(compras: FilaCompra[], mora = 0): FilaCliente {
+function cliente(compras: FilaCompra[]): FilaCliente {
   return {
     id: 'c1',
     tienda_id: 't1',
@@ -42,22 +46,22 @@ function cliente(compras: FilaCompra[], mora = 0): FilaCliente {
     max_meses: 6,
     dia_corte: 20,
     dia_pago: 1,
-    mora,
     persona: { dni: '45678912', usuario_id: null, nombres: 'Juan', apellidos: 'Pérez', fecha_nacimiento: '1988-03-14', correo: null, celular: '912345678', direccion: null },
     compra: compras,
   }
 }
 
 describe('mapeo de Supabase', () => {
-  it('deuda: capital, interés de cuotas pendientes y mora; las compras pagadas no cuentan', () => {
-    const cli = cliente([compra('a', 48, [['2026-11-01', 1.2, 24], ['2026-12-01', 0.6, 24]]), compra('b', 30, [['2026-09-01', 0.5, 30]], 'pago1')], 3.2)
+  it('deuda: capital e interés de cuotas pendientes; sin cuotas vencidas no hay mora; las compras pagadas no cuentan', () => {
+    const cli = cliente([compra('a', 48, [['2026-11-01', 1.2, 24], ['2026-12-01', 0.6, 24]]), compra('b', 30, [['2026-09-01', 0.5, 30]], 'pago1')])
     const d = desglose(cli, HOY)
-    expect(d).toMatchObject({ capital: '48.00', interesCompensatorio: '1.80', interesMoratorio: '3.20', total: '53.00', diasMora: 0 })
+    expect(d).toMatchObject({ capital: '48.00', interesCompensatorio: '1.80', interesMoratorio: '0.00', total: '49.80', diasMora: 0 })
   })
 
-  it('cuota vencida sin pagar: días de mora 30/360 y estado EN_MORA', () => {
+  it('cuota vencida sin pagar: días de mora 30/360, interés moratorio con la tasa de la compra y estado EN_MORA', () => {
     const cli = cliente([compra('a', 48, [['2026-09-01', 0.7, 48]])])
-    expect(desglose(cli, HOY).diasMora).toBe(50)
+    // 48.70 × ((1.30)^(50/360) − 1) = 1.81
+    expect(desglose(cli, HOY)).toMatchObject({ diasMora: 50, interesMoratorio: '1.81', total: '50.51' })
     expect(clienteDe(cli, HOY).estado).toBe('EN_MORA')
   })
 

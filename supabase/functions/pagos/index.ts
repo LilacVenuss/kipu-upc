@@ -10,9 +10,8 @@ servir(async (b, req) => {
   const { tiendaId } = await exigirTienda(req)
   if (b.accion !== 'registrar') throw new ApiError('ACCION', 'Acción no válida')
   const clienteId = id(b.clienteId)
-  const cli = ok(await admin.from('cliente').select('moneda, mora, persona(nombres, apellidos)').eq('id', clienteId).eq('tienda_id', tiendaId).maybeSingle()) as unknown as {
+  const cli = ok(await admin.from('cliente').select('moneda, persona(nombres, apellidos)').eq('id', clienteId).eq('tienda_id', tiendaId).maybeSingle()) as unknown as {
     moneda: string
-    mora: number
     persona: { nombres: string; apellidos: string }
   } | null
   if (!cli) throw noEncontrado()
@@ -20,7 +19,7 @@ servir(async (b, req) => {
   const hoy = hoyLima()
   const d = await deudaDe(clienteId, hoy)
   const aplicado = [
-    { concepto: 'MORA', monto: toMoney(cli.mora) },
+    { concepto: 'MORA', monto: d.mora },
     { concepto: 'INTERES', monto: d.interes },
     { concepto: 'CAPITAL', monto: d.capital },
   ]

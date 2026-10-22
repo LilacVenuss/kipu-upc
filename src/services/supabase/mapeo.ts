@@ -1,6 +1,6 @@
 /**
  * Filas de Supabase → modelos de la app, y lo que se calcula (deuda, estado, cuotas) en vez de guardarse.
- * Mismas reglas que la versión mock: mora si hay una cuota vencida sin pagar o interés moratorio cargado.
+ * Mismas reglas que la versión mock: en mora si hay una cuota vencida sin pagar; el interés moratorio se calcula (moraPendiente).
  */
 import type {
   Capitalizacion,
@@ -19,7 +19,7 @@ import type {
   TipoItem,
   TipoTasa,
 } from '@/models'
-import { cicloDeCompra, dias360 } from '@/shared/lib/credito'
+import { cicloDeCompra, dias360, moraPendiente } from '@/shared/lib/credito'
 import { Decimal, gtMoney, sumMoney, toMoney } from '@/shared/lib/decimal'
 
 /* ---------- Filas (columnas tal como vienen de la base; numeric llega como number) ---------- */
@@ -67,6 +67,10 @@ export interface FilaCompra {
   tipo_tasa: TipoTasa
   periodo_tasa: PeriodoTasa
   tasa: number
+  tipo_tasa_moratoria: TipoTasa
+  periodo_tasa_moratoria: PeriodoTasa
+  capitalizacion_moratoria: Capitalizacion | null
+  tasa_moratoria: number
   compra_item: FilaCompraItem[]
   cuota: FilaCuota[]
 }
@@ -88,7 +92,6 @@ export interface FilaCliente {
   max_meses: number
   dia_corte: number
   dia_pago: number
-  mora: number
   persona: FilaPersona
   compra: FilaCompra[]
 }
@@ -123,6 +126,7 @@ export interface FilaItem {
 
 export const SEL_COMPRA =
   'id, cliente_id, pago_id, fecha, total, moneda, modalidad, plazo, fecha_corte, fecha_pago, interes_previo, tipo_tasa, periodo_tasa, tasa, ' +
+  'tipo_tasa_moratoria, periodo_tasa_moratoria, capitalizacion_moratoria, tasa_moratoria, ' +
   'compra_item(linea, item_id, nombre, tipo, cantidad, precio_credito), cuota(numero, fecha_vencimiento, interes, amortizacion, saldo)'
 export const SEL_CLIENTE = `*, persona(dni, usuario_id, nombres, apellidos, fecha_nacimiento, correo, celular, direccion), compra(${SEL_COMPRA})`
 export const SEL_ITEM = '*, producto(marca, unidad_medida, stock), item_modalidad(modalidad)'
@@ -215,7 +219,16 @@ export function desglose(cli: FilaCliente, hoy: string): DesgloseDeuda {
   const capital = sumMoney(v.map((c) => toMoney(c.total)))
   const pendiente = sumMoney(v.flatMap((c) => c.cuota.map((q) => toMoney(new Decimal(q.interes).plus(q.amortizacion)))))
   const interes = toMoney(Decimal.max(0, new Decimal(pendiente).minus(capital)))
-  const mora = toMoney(cli.mora)
+  // Interés moratorio de las cuotas vencidas, con la tasa moratoria copiada en cada compra
+  const mora = sumMoney(
+    v.map((c) =>
+      moraPendiente(
+        c.cuota.map((q) => ({ cuota: toMoney(new Decimal(q.interes).plus(q.amortizacion)), fechaVencimiento: q.fecha_vencimiento })),
+        { tipoTasa: c.tipo_tasa_moratoria, periodoTasa: c.periodo_tasa_moratoria, capitalizacion: opcional(c.capitalizacion_moratoria), tasa: String(c.tasa_moratoria) },
+        hoy,
+      ),
+    ),
+  )
   const vencida = v
     .flatMap((c) => c.cuota.map((q) => q.fecha_vencimiento))
     .filter((f) => f < hoy)
@@ -261,8 +274,8 @@ export function clienteDe(cli: FilaCliente, hoy: string): Cliente {
     },
     deuda: d.total,
     creditoDisponible: toMoney(Decimal.max(0, new Decimal(cli.limite_credito).minus(d.capital))),
-    // Cuota vencida sin pagar o mora cargada: no puede comprar en esta tienda
-    estado: d.diasMora > 0 || gtMoney(d.interesMoratorio, '0') ? 'EN_MORA' : alDia ? 'AL_DIA' : 'CON_DEUDA',
+    // Cuota vencida sin pagar: no puede comprar en esta tienda
+    estado: d.diasMora > 0 ? 'EN_MORA' : alDia ? 'AL_DIA' : 'CON_DEUDA',
     cumplido: alDia && cli.compra.some((c) => !!c.pago_id),
   }
 }

@@ -94,11 +94,11 @@ async function preparar(d: Body, tiendaId: string) {
     cond = nuevo.cliente
   } else {
     clienteId = id(d.clienteId)
-    const row = ok(await admin.from('cliente').select(`${CONDICIONES}, mora`).eq('id', clienteId).eq('tienda_id', tiendaId).maybeSingle()) as (Cond & { mora: number }) | null
+    const row = ok(await admin.from('cliente').select(CONDICIONES).eq('id', clienteId).eq('tienda_id', tiendaId).maybeSingle()) as Cond | null
     if (!row) throw noEncontrado()
     const deuda = await deudaDe(clienteId, hoy)
-    // Cualquier cuota vencida sin pagar (o mora cargada) bloquea las compras en esta tienda
-    if (deuda.vencida || Number(row.mora) > 0) throw new ApiError('CLIENTE_EN_MORA', 'El cliente tiene una deuda vencida o en mora: debe regularizarla antes de comprar')
+    // Cualquier cuota vencida sin pagar bloquea las compras en esta tienda
+    if (deuda.vencida) throw new ApiError('CLIENTE_EN_MORA', 'El cliente tiene una deuda vencida o en mora: debe regularizarla antes de comprar')
     cond = row
     capitalAdeudado = deuda.capital
   }
