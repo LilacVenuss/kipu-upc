@@ -1,0 +1,72 @@
+/** Respuestas JSON con CORS y errores con el mismo formato que `ApiError` del front: { code, message, fieldErrors }. */
+
+export class ApiError extends Error {
+  constructor(
+    public code: string,
+    message: string,
+    public fieldErrors?: Record<string, string>,
+    public status = 400,
+  ) {
+    super(message)
+  }
+}
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+// deno-lint-ignore no-explicit-any
+export type Body = Record<string, any>
+
+export function servir(fn: (body: Body, req: Request) => Promise<unknown>) {
+  Deno.serve(async (req) => {
+    if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+    try {
+      const body = (await req.json().catch(() => ({}))) as Body
+      return Response.json((await fn(body, req)) ?? { ok: true }, { headers: cors })
+    } catch (e) {
+      if (e instanceof ApiError) return Response.json({ code: e.code, message: e.message, fieldErrors: e.fieldErrors }, { status: e.status, headers: cors })
+      console.error(e)
+      return Response.json({ code: 'ERROR', message: 'Ocurrió un error inesperado. Intenta de nuevo.' }, { status: 500, headers: cors })
+    }
+  })
+}
+
+export const noEncontrado = () => new ApiError('NO_ENCONTRADO', 'No encontrado', undefined, 404)
+
+/** Id recibido del front: si no tiene forma de uuid, no existe (evita errores de la base). */
+export function id(v: unknown) {
+  const s = texto(v)
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) throw noEncontrado()
+  return s
+}
+
+/** Fecha de hoy en Perú (YYYY-MM-DD): el servidor corre en UTC. */
+export const hoyLima = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date())
+
+/* ---------- Validación (el front ya valida; aquí no se confía en él) ---------- */
+
+export const texto = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+
+export function exigir(cond: boolean, campo: string, mensaje: string) {
+  if (!cond) throw new ApiError('DATOS_INVALIDOS', mensaje, { [campo]: mensaje })
+}
+
+export const RE = {
+  dni8: /^\d{8}$/,
+  documento: /^\d{8,12}$/,
+  correo: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+  celular: /^9\d{8}$/,
+  ruc: /^\d{11}$/,
+  fecha: /^\d{4}-\d{2}-\d{2}$/,
+  telefono: /^\d{6,12}$/,
+}
+
+/** Mayor de 18 años a la fecha de hoy. */
+export function mayorDeEdad(fecha: string) {
+  const [y, m, d] = hoyLima().split('-').map(Number)
+  const limite = `${y - 18}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+  return RE.fecha.test(fecha) && fecha >= '1900-01-01' && fecha <= limite
+}
