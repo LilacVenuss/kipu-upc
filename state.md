@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-21 (commit `3cdc03c`).
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-21 (checkpoint antes de /clear; ver "Checkpoint 2026-10-21" y "Pendiente").
 
 ## Contexto
 
@@ -14,8 +14,8 @@
 - Vite 8 + React 19 + TypeScript + Tailwind v4 + React Router 7 + TanStack Query + Zustand + React Hook Form + Zod 4 + lucide-react + decimal.js + tailwind-merge.
 - Repositorio privado: https://github.com/LilacVenuss/kipu-upc (rama `main`). Commits sin coautor; el historial se limpió de 3 líneas de coautor antiguas (respaldo local en la rama `respaldo-antes-de-limpiar`, no subida).
 - `npm run dev` (puerto 5173, abrir `http://localhost:5173`, no 127.0.0.1) · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build`.
-- Datos: capa de servicios con contratos (`src/services/contracts`) e implementación **mock** persistida en `localStorage` (`kipu-mock-db`). Para reiniciar datos: `localStorage.removeItem('kipu-mock-db')`.
-- Cuentas de prueba (contraseña `kipu123`, se ingresa con DNI): `10203040` (Admin Sistema), `41526374` (Rosa: Admin Negocio de Bodega Doña Rosa **y** cliente de Peluquería Estilo), `42635187` (Admin Negocio Carla, Peluquería Estilo). Todo admin tiene también cuenta de cliente → al ingresar elige rol, `45678912` (Cliente Juan Pérez: debe en Bodega Doña Rosa (en mora) y en Peluquería Estilo). Tienda Frutería El Huerto (admin `43718296`) está dada de baja.
+- Datos: capa de servicios con contratos (`src/services/contracts`) y dos implementaciones elegidas por `VITE_API_MODE` en `.env.local` (no se sube a git; tiene la URL y la publishable key): **`supabase`** (actual: `src/services/supabase`, base real) o **`mock`** (`src/services/mock`, datos en `localStorage` `kipu-mock-db`, sirve sin internet). Cambiar el modo exige reiniciar `npm run dev`.
+- Cuentas de prueba (contraseña `kipu123`, se ingresa con DNI; existen en mock y en Supabase): `10203040` (Admin Sistema), `41526374` (Rosa: Admin Negocio de Bodega Doña Rosa **y** clienta de Peluquería Estilo → elige rol), `42635187` (Carla, Admin Negocio de Peluquería Estilo, también cliente), `45678912` (Juan Pérez, cliente: en mora en la bodega, al día en la peluquería), Luis Ramos `47258369` (registrado por la tienda, sin cuenta, cumplido). En Supabase los correos de prueba son `@kipu.test` (no existen). Solo en mock: Frutería El Huerto (admin `43718296`) dada de baja.
 
 ## Estructura clave
 
@@ -76,15 +76,15 @@
 
 | `3cdc03c` | **Una contraseña por persona y correo único** (preparación para Supabase): todas las cuentas de un DNI (negocio y cliente) comparten la contraseña. Postular un negocio con un DNI que ya tiene cuenta exige su contraseña actual (`PASSWORD_ACTUAL`); al aceptarse, el admin usa esa contraseña. Cambiar la contraseña del admin desde Tiendas la cambia también en su cuenta de cliente. Un correo solo puede estar registrado con un DNI (`CORREO_REGISTRADO`, también contra postulaciones pendientes). Textos de ayuda en Correo y Contraseña del registro de cliente, de negocio y del formulario de tienda. Pruebas en `cuentas.test.ts` |
 
-| _(sin commit)_ | **Supabase, inicio**: proyecto `fhiikgzkbvecmixbcbnd` (São Paulo). `.env.local` con URL y publishable key (`VITE_API_MODE=mock` hasta que exista `src/services/supabase`). `supabase/migrations/20261021000000_init.sql` (**aplicada** con `npx supabase db push`; CLI vinculada con `supabase link`, sesión guardada en la PC): 14 tablas en 3FN (persona.usuario_id → auth.users, cuenta con PK dni+rol, sin password_hash), correo único sin mayúsculas, checks de dominio, monedas PEN/USD, funciones de ayuda `mi_dni`/`tengo_rol`/`mi_tienda`/`puedo_ver_*` y RLS en todas las tablas; bucket público `productos` con subida por carpeta de tienda. Registro, postulaciones, compras y pagos irán por Edge Functions (service_role) |
-| _(sin commit)_ | **Supabase, servidor**: migración `20261021000100_operaciones.sql` (aplicada) con `registrar_compra`, `registrar_pago`, `aceptar_postulacion` (transacciones; solo service_role; errores `CODIGO:detalle`). 7 Edge Functions publicadas (`supabase/functions`, `verify_jwt = false` porque las claves sb_publishable no son JWT; la sesión se valida dentro con `quien()`): `registro`, `login-dni` (devuelve tokens + `Sesion`; ELEGIR_ROL, SOLICITUD_PENDIENTE, TIENDA_INACTIVA), `recuperar` (enlace al correo real, devuelve correo enmascarado), `postulaciones` (enviar/aceptar/denegar), `tiendas` (credenciales del admin), `compras` (simular/registrar; precios, stock y condiciones salen de la base; fecha = hoy en Lima), `pagos` (pago total). `_shared/credito.ts` es copia del cálculo del front (import `decimal.js` vía `functions/deno.json`); `credito.test.ts` exige que ambas copias den lo mismo. `scripts/seed.ts` cargó los datos de prueba (mismas cuentas, `kipu123`, correos `@kipu.test`); `scripts/probar-funciones.ts` = 35 pruebas de punta a punta contra el proyecto real (todas pasan; crea y borra DNI 7000000x). Ojo: RLS no sabe con qué rol entró la persona (Rosa ve su registro de clienta en otra tienda) → el adaptador debe filtrar por la tienda de la sesión. La service_role se obtiene con `npx supabase projects api-keys` solo en la terminal |
+| `dcf5735` | **Supabase, inicio**: proyecto `fhiikgzkbvecmixbcbnd` (São Paulo). `.env.local` con URL y publishable key (`VITE_API_MODE=mock` hasta que exista `src/services/supabase`). `supabase/migrations/20261021000000_init.sql` (**aplicada** con `npx supabase db push`; CLI vinculada con `supabase link`, sesión guardada en la PC): 14 tablas en 3FN (persona.usuario_id → auth.users, cuenta con PK dni+rol, sin password_hash), correo único sin mayúsculas, checks de dominio, monedas PEN/USD, funciones de ayuda `mi_dni`/`tengo_rol`/`mi_tienda`/`puedo_ver_*` y RLS en todas las tablas; bucket público `productos` con subida por carpeta de tienda. Registro, postulaciones, compras y pagos irán por Edge Functions (service_role) |
+| `dcf5735` | **Supabase, servidor**: migración `20261021000100_operaciones.sql` (aplicada) con `registrar_compra`, `registrar_pago`, `aceptar_postulacion` (transacciones; solo service_role; errores `CODIGO:detalle`). 7 Edge Functions publicadas (`supabase/functions`, `verify_jwt = false` porque las claves sb_publishable no son JWT; la sesión se valida dentro con `quien()`): `registro`, `login-dni` (devuelve tokens + `Sesion`; ELEGIR_ROL, SOLICITUD_PENDIENTE, TIENDA_INACTIVA), `recuperar` (enlace al correo real, devuelve correo enmascarado), `postulaciones` (enviar/aceptar/denegar), `tiendas` (credenciales del admin), `compras` (simular/registrar; precios, stock y condiciones salen de la base; fecha = hoy en Lima), `pagos` (pago total). `_shared/credito.ts` es copia del cálculo del front (import `decimal.js` vía `functions/deno.json`); `credito.test.ts` exige que ambas copias den lo mismo. `scripts/seed.ts` cargó los datos de prueba (mismas cuentas, `kipu123`, correos `@kipu.test`); `scripts/probar-funciones.ts` = 35 pruebas de punta a punta contra el proyecto real (todas pasan; crea y borra DNI 7000000x). Ojo: RLS no sabe con qué rol entró la persona (Rosa ve su registro de clienta en otra tienda) → el adaptador debe filtrar por la tienda de la sesión. La service_role se obtiene con `npx supabase projects api-keys` solo en la terminal |
 
 | `dcf5735` | Commit de la base de datos y las funciones del servidor en Supabase (filas anteriores) |
 | `4072549` | **Pantallas conectadas a Supabase**: `src/services/supabase/` (`conexion.ts` cliente con sesión en sessionStorage + `q()` e `invocar()` que traducen errores a `ApiError`; `mapeo.ts` filas → modelos y derivados: deuda, estado, cumplido, cuotas, plan, estado de cuenta, con `mapeo.test.ts`; `index.ts` = `supabaseApi`). Lecturas directas con RLS filtrando siempre por la tienda o el DNI de la sesión; escrituras con reglas por Edge Functions; imágenes del catálogo se suben al bucket `productos/<tienda>/`. `services/index.ts` carga Supabase solo si `VITE_API_MODE=supabase` (import dinámico; `.env.local` ya está en supabase). Limitaciones: `clientes.create` y `tiendas.create` no existen en Supabase (clientes desde Registrar compra; tiendas al aceptar postulaciones); un cliente con cuenta propia no puede ser editado en sus datos personales por la tienda (solo condiciones). **Recuperar contraseña**: contrato `auth.recuperar` / `auth.cambiarPassword`; enlace "¿Olvidaste tu contraseña?" en el login, pantallas `/recuperar` (DNI → correo enmascarado) y `/restablecer` (nueva contraseña con la sesión del enlace). Auth de Supabase: site_url `http://localhost:5173`, redirect `/restablecer`, sin confirmación de correo, 1 correo por minuto. Plantilla en español lista en `supabase/templates/recuperar.html` pero desactivada: el plan gratuito no deja cambiar plantillas sin SMTP propio. Verificado en Chrome: login (elegir rol), inicio, clientes, catálogo, cobros, compra completa, pago, vistas del cliente en dos tiendas, admin del sistema, cerrar sesión |
 
 | `c1d8d9c` | **Interés moratorio calculado** (ya no se carga a mano): `moraPendiente()` en `credito.ts` (y su copia del servidor, con prueba de paridad): por cada cuota vencida sin pagar, monto de la cuota × tasa moratoria efectiva (la copiada en la compra: tipo, período, capitalización) por los días de atraso 30/360, redondeo por cuota. Lo usan la app (Supabase y mock) para deuda/estado de cuenta y la función `pagos` para cobrarlo. Migración `20261021000200_mora_calculada.sql` (aplicada): se quitó `cliente.mora` y `registrar_pago` ya no la reinicia. En mora = alguna cuota vencida. Mock sin `cargos` (`DB_VERSION = 11`). Verificado: Juan en la bodega, 50 días de atraso sobre S/ 76.51 a TEA 30 % → S/ 2.84; 35/35 pruebas de punta a punta |
 
-| _(sin commit)_ | **Supabase no se pausa**: tarea de Windows "Kipu - mantener Supabase activo" (miércoles 20:00; si la PC estaba apagada, corre al prenderla) ejecuta `scripts/mantener-activo.ps1`, que inicia sesión con la cuenta de prueba 10203040 y anota el resultado en `%LOCALAPPDATA%\kipu\mantener-activo.log`. Probada: OK. Para quitarla: `Unregister-ScheduledTask -TaskName 'Kipu - mantener Supabase activo'` |
+| `3de399c` | **Supabase no se pausa**: tarea de Windows "Kipu - mantener Supabase activo" (miércoles 20:00; si la PC estaba apagada, corre al prenderla) ejecuta `scripts/mantener-activo.ps1`, que inicia sesión con la cuenta de prueba 10203040 y anota el resultado en `%LOCALAPPDATA%\kipu\mantener-activo.log`. Probada: OK. Para quitarla: `Unregister-ScheduledTask -TaskName 'Kipu - mantener Supabase activo'` |
 
 ## Decisiones tomadas
 
@@ -117,35 +117,51 @@
 - Registro de usuarios: el usuario lo pidió (antes figuraba "auto-registro" como fuera de alcance). Todos los campos del registro son obligatorios, captcha incluido. Botones sin flecha. DNI 8 dígitos, celular 9 dígitos que empieza con 9 (solo números), correo con formato válido, RUC opcional de 11 dígitos, contraseña mínimo 6. Nombres y apellidos en campos separados. Fecha de nacimiento solo para cliente, edad mínima 18 (supuesto: compra a crédito). El dueño del negocio ingresará con su DNI.
 - Login: fondo `#DBF3E7` (color del mockup). Captcha es requisito de la profesora; hoy no bloquea el ingreso.
 
-## Checkpoint 2026-10-02
+## Checkpoint 2026-10-21
 
-- Todo con commit (último `298985e`), sin cambios pendientes. Sin push. Último `state.md` en el commit siguiente.
+- Todo con commit y **subido a GitHub** (`main` = `origin/main`), sin cambios pendientes. Entrega del proyecto: aprox. **inicios de diciembre 2026** (el usuario dijo "mes y medio" el 21-oct).
+- **Orden acordado con el usuario**: terminar lo que falta de **Supabase** → después **Vercel** (publicar la app). No adelantar Vercel.
 - Hecho en esta etapa (detalle en "Hecho"):
-  - Cuentas por DNI: cliente se registra solo; tiendas lo registran sin contraseña; ve deudas de todas sus tiendas; admin de negocio tiene también cuenta de cliente (login pregunta el rol).
-  - Reglas de crédito: cálculo real en `src/shared/lib/credito.ts` (30/360, ciclo de corte, pago al corte con interés, francés con período previo capitalizado); condiciones copiadas en cada compra; tasa moratoria con tipo/período; cuota vencida o mora bloquea compras en esa tienda.
-  - Flujo de compra: resumen del cliente (solo lectura) en el paso Cliente; cliente nuevo solo se guarda al registrar la compra; stock y precio de crédito en Ítems; plazo desplegable y disponible después en Modalidad; simulación separada (al corte / plan en meses).
-  - "Compra registrada": robot que sube de un salto con el resumen detrás, confeti una sola vez (sin cuerda/nudo/check: el usuario los descartó).
-  - Inicio del negocio: título "Bodega Doña Rosa" (rubro en acento del rol), robot del cliente, botón y robot alineados en una fila.
-  - Revisión impeccable (26/40, en `.impeccable/critique/`) y arreglos: contraste de enlaces y textos guía, diálogos con la acción explícita, "Registrar producto/cliente", letra mínima 12 px, tokens de color por rol (`rol-sistema/negocio/cliente`).
+  - Entregables del curso en `C:\Users\Antuaneth\Desktop\powerbi\`: `diagrama kipu normalizado.png` (ER en 3FN, 14 tablas; fuente HTML en el scratchpad de la sesión `950b36dd…\scratchpad\er\er3.html`, ya no existe tras /clear: regenerar desde las migraciones si hace falta), `diagrama kipu corregido.png` (versión previa), `datos de entrada kipu.txt`, `algoritmos kipu.txt`. También se redactaron en el chat (no guardadas): tablas "Qué se pidió / Herramienta / % apoyo / Integrante / Se aceptó o corrigió" e introducción del informe (alumnos UPC).
+  - Reglas de cuentas: **una contraseña por persona** (todos sus roles) y **correo único por DNI**; un cliente que postula su negocio usa su contraseña actual.
+  - **Supabase** (proyecto `fhiikgzkbvecmixbcbnd`, São Paulo): esquema 3FN con RLS, operaciones transaccionales, 7 Edge Functions, datos de prueba, prueba de punta a punta, pantallas conectadas (`VITE_API_MODE=supabase`), recuperación de contraseña (pantallas `/recuperar` y `/restablecer`), **interés moratorio calculado**.
+  - Tarea de Windows semanal (miércoles 20:00) que inicia sesión para que Supabase no pause el proyecto.
+  - Repositorio privado `LilacVenuss/kipu-upc` (historial sin coautor).
+- **Cómo operar Supabase** (la CLI ya está vinculada y con sesión en esta PC; si pide login: el usuario corre `npx supabase login` y `npx supabase link --project-ref fhiikgzkbvecmixbcbnd` en una PowerShell propia, no en el chat):
+  - Migraciones: nuevo archivo `supabase/migrations/<AAAAMMDDhhmmss>_nombre.sql` → `npx supabase db push --yes`.
+  - Funciones: `npx supabase functions deploy [nombre] --project-ref fhiikgzkbvecmixbcbnd --use-api` (sin Docker ni Deno en la PC).
+  - Config de Auth (`supabase/config.toml`): `npx supabase config push --project-ref fhiikgzkbvecmixbcbnd` muestra la diferencia y pregunta; responder con `"y\`n" |` delante. Ojo: compara TODO (auth, storage, mfa…): igualar antes los valores que no se quieren cambiar.
+  - service_role sin guardarla en archivos: `$env:SUPABASE_SERVICE_ROLE_KEY = ((npx supabase projects api-keys --project-ref fhiikgzkbvecmixbcbnd -o json | ConvertFrom-Json) | ? name -eq 'service_role').api_key` y al terminar `Remove-Item Env:SUPABASE_SERVICE_ROLE_KEY`. Con ella: `node --experimental-strip-types scripts/probar-funciones.ts` (35 pruebas reales, deben dar "Todo bien") o `scripts/seed.ts` (solo si la base está vacía).
+  - El cálculo financiero existe en dos copias (`src/shared/lib/credito.ts` y `supabase/functions/_shared/credito.ts`): `credito.test.ts` exige que den lo mismo; cambiar ambas.
 - Entorno:
   - La PC del usuario tiene apagados los "Efectos de animación" de Windows → el navegador pide movimiento reducido. Toda animación debe verse también así (misma secuencia con fundidos). Probar capturas con `prefers-reduced-motion: reduce` y `no-preference`.
   - Servidor: `npm run dev` en segundo plano dura máx. 2 h y Claude Code lo detiene si falta memoria; levantarlo solo cuando el usuario lo pida ("levanta kipu").
   - Skill **impeccable** instalada en `~/.claude/skills/impeccable` (comandos `critique`, `typeset`, `layout`, `polish`, etc.). Proyecto sin PRODUCT.md (ofrecer `/impeccable init` si se pide).
   - No correr `npx prettier --write` sin opciones: el proyecto no tiene config y reformatea todo. Si hace falta: `--no-semi --single-quote --print-width 180`.
-  - Herramientas de imagen/captura (sharp, puppeteer-core, ffmpeg-static) viven en el scratchpad temporal de la sesión: reinstalar con `npm i` si se necesitan. Recorte de ilustraciones del mockup: relleno de región desde los bordes según el tinte menta del fondo + quedarse con la pieza principal.
+  - Herramientas de imagen/captura (sharp, puppeteer-core, ffmpeg-static) viven en el scratchpad temporal de la sesión: reinstalar con `npm i` si se necesitan. Recorte de ilustraciones del mockup: relleno de región desde los bordes según el tinte menta del fondo + quedarse con la pieza principal. Capturas rápidas sin dependencias: `msedge --headless=new --screenshot=… --window-size=…`.
+  - La extensión de Chrome (claude-in-chrome) funcionó el 21-oct para probar la app de punta a punta.
+  - PowerShell del harness bloquea comandos que contienen `x: <número>` (los toma por la unidad `x:`): editar esos archivos con Edit, no con `.Replace()` en PowerShell. Node en Bash no ve `/tmp` de Bash (usa `C:\tmp`).
+  - Al escribir archivos con `Set-Content` de PowerShell 5 se agrega BOM: usar Edit/Write o `sed`.
 
 ## Pendiente / por decidir
 
-- **Correo de recuperación real**: hoy solo llega a miembros del equipo del proyecto en Supabase. Falta SMTP propio (Resend/Brevo) en Authentication → Emails → SMTP Settings; después descomentar `[auth.email.template.recovery]` en `config.toml`, `npx supabase config push`, y probar con una cuenta con correo real (las de prueba son `@kipu.test`).
-- Al publicar la app: agregar `https://<dominio>/restablecer` a las redirecciones y cambiar `site_url`.
+### 1. Lo que falta de Supabase (siguiente)
+- **Correo de recuperación real** (lo hace el usuario + Claude): hoy el correo por defecto de Supabase solo llega a miembros del equipo del proyecto. Pasos: (a) el usuario crea cuenta en Resend (resend.com → API Keys) y en Supabase **Authentication → Emails → SMTP Settings** pone host `smtp.resend.com`, port `465`, user `resend`, pass = API key, sender `onboarding@resend.dev`, nombre `Kipu`; (b) Claude descomenta `[auth.email.template.recovery]` en `config.toml` (plantilla lista en `supabase/templates/recuperar.html`; el plan gratuito la rechaza sin SMTP propio) y hace `config push`; (c) probar con una cuenta con correo real (registrarse como cliente con un DNI nuevo) → `/recuperar` → enlace → `/restablecer`.
+- **Correos de postulación aceptada / denegada**: pendientes, marcados con "Pendiente:" en `supabase/functions/postulaciones/index.ts`. Necesitan el mismo SMTP (enviar desde la función, p. ej. con la API de Resend y un secreto `RESEND_API_KEY` en `npx supabase secrets set`).
+- **Montos en dos monedas**: "Por cobrar" del inicio del negocio (`inicio.resumen`, mock y supabase) suma soles y dólares con moneda fija PEN. Separar por moneda o confirmar con el profesor que una tienda usa una sola moneda.
+- Captcha "No soy un robot": solo visual (requisito de la profesora; decidir si hacerlo real, p. ej. Cloudflare Turnstile, que Supabase Auth soporta).
 
-- Confirmar con el profesor la base del interés moratorio: hoy es la cuota completa vencida (capital + interés compensatorio de esa cuota) y el compensatorio no sigue corriendo durante el atraso.
-- **Montos en dos monedas**: "Por cobrar" del inicio del negocio suma soles y dólares juntos (moneda fija PEN). Separar por moneda o confirmar con el profesor que una tienda usa una sola moneda.
-- Correos de postulación (aceptada / denegada): pendientes, marcados en las funciones `postulaciones`.
-- Captcha "No soy un robot": solo visual.
-- Publicar la app (p. ej. Vercel) con las variables de `.env.local`.
-- Confirmar con el profesor: regla de modalidades mixtas, moneda de la tienda.
-- Mejora opcional: dividir el bundle por rol (Vite avisa >500 kB).
+### 2. Después: Vercel
+- Importar `LilacVenuss/kipu-upc` en Vercel, variables `VITE_API_MODE=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (las de `.env.local`), rewrite de SPA a `index.html`.
+- En Supabase: agregar `https://<dominio>/restablecer` a las redirecciones y cambiar `site_url` (en `config.toml` + `config push`).
+
+### 3. Confirmar con el profesor
+- Base del interés moratorio: hoy es la cuota completa vencida (capital + interés compensatorio de esa cuota) y el compensatorio no sigue corriendo durante el atraso (`moraPendiente` en las dos copias de `credito.ts`).
+- Regla de modalidades mixtas (hoy solo se ofrecen las que permiten todos los ítems) y moneda de la tienda.
+
+### 4. Opcional
+- Dividir el bundle por rol (Vite avisa >500 kB).
+- Quitar la tarea semanal al terminar el curso: `Unregister-ScheduledTask -TaskName 'Kipu - mantener Supabase activo'`.
 
 ## Convenciones de trabajo
 
