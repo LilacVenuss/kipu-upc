@@ -12,6 +12,7 @@
 ## Stack y cómo correrlo
 
 - Vite 8 + React 19 + TypeScript + Tailwind v4 + React Router 7 + TanStack Query + Zustand + React Hook Form + Zod 4 + lucide-react + decimal.js + tailwind-merge.
+- Repositorio privado: https://github.com/LilacVenuss/kipu-upc (rama `main`). Commits sin coautor; el historial se limpió de 3 líneas de coautor antiguas (respaldo local en la rama `respaldo-antes-de-limpiar`, no subida).
 - `npm run dev` (puerto 5173, abrir `http://localhost:5173`, no 127.0.0.1) · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build`.
 - Datos: capa de servicios con contratos (`src/services/contracts`) e implementación **mock** persistida en `localStorage` (`kipu-mock-db`). Para reiniciar datos: `localStorage.removeItem('kipu-mock-db')`.
 - Cuentas de prueba (contraseña `kipu123`, se ingresa con DNI): `10203040` (Admin Sistema), `41526374` (Rosa: Admin Negocio de Bodega Doña Rosa **y** cliente de Peluquería Estilo), `42635187` (Admin Negocio Carla, Peluquería Estilo). Todo admin tiene también cuenta de cliente → al ingresar elige rol, `45678912` (Cliente Juan Pérez: debe en Bodega Doña Rosa (en mora) y en Peluquería Estilo). Tienda Frutería El Huerto (admin `43718296`) está dada de baja.
