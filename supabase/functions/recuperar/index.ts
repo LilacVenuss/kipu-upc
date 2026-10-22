@@ -19,7 +19,9 @@ servir(async (b) => {
   const { error } = await publico().auth.resetPasswordForEmail(correo, { redirectTo })
   if (error) {
     if (error.status === 429) throw new ApiError('ESPERA', 'Ya enviamos un correo hace poco. Espera unos minutos e inténtalo de nuevo.')
-    throw error
+    // Con el correo por defecto de Supabase solo se envía a los miembros del equipo del proyecto (falta un SMTP propio)
+    console.error('resetPasswordForEmail', error.status, error.message)
+    throw new ApiError('CORREO_NO_ENVIADO', 'No pudimos enviar el correo de recuperación. Inténtalo más tarde o pide ayuda a la tienda.')
   }
   return { correo: enmascarar(correo) }
 })

@@ -76,7 +76,8 @@ export default function LoginPage() {
       back="/"
       backLabel="Volver a la bienvenida"
       footer={
-        import.meta.env.VITE_API_MODE !== 'http' && (
+        // Las mismas cuentas de prueba existen en el mock y en Supabase (scripts/seed.ts)
+        (
           <details className="mt-6 text-sm text-muted">
             <summary className="flex h-11 cursor-pointer items-center justify-center font-semibold">Cuentas de prueba</summary>
             <ul className="mt-2 space-y-1 rounded-2xl bg-surface p-3 shadow-card">
@@ -112,7 +113,11 @@ export default function LoginPage() {
           <Field label="Contraseña" error={errors.password?.message}>
             {(a) => <PasswordInput {...a} placeholder="Ingresa tu contraseña" autoComplete="current-password" {...form.register('password')} />}
           </Field>
-          {/* "¿Olvidaste tu contraseña?" vuelve cuando la recuperación funcione (hoy no hacía nada) */}
+          <p className="mt-2 text-right text-sm">
+            <Link to="/recuperar" className="inline-block py-3 -my-3 font-semibold text-link underline underline-offset-2">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </p>
         </div>
 
         <Captcha checked={noRobot} onChange={(e) => setNoRobot(e.target.checked)} />

@@ -4,7 +4,9 @@ import LoginPage from '@/features/auth/LoginPage'
 import IntroPage from '@/features/auth/intro/IntroPage'
 import RegistroClientePage from '@/features/auth/RegistroClientePage'
 import RegistroNegocioPage from '@/features/auth/RegistroNegocioPage'
+import RecuperarPage from '@/features/auth/RecuperarPage'
 import RegistroPage from '@/features/auth/RegistroPage'
+import RestablecerPage from '@/features/auth/RestablecerPage'
 import CatalogItemFormPage from '@/features/business/catalogo/CatalogItemFormPage'
 import CatalogoPage from '@/features/business/catalogo/CatalogoPage'
 import ClienteFormPage from '@/features/business/clientes/ClienteFormPage'
@@ -69,6 +71,8 @@ export const router = createBrowserRouter([
   { path: '/registro', element: <RegistroPage /> },
   { path: '/registro/cliente', element: <RegistroClientePage /> },
   { path: '/registro/negocio', element: <RegistroNegocioPage /> },
+  { path: '/recuperar', element: <RecuperarPage /> },
+  { path: '/restablecer', element: <RestablecerPage /> },
   {
     element: <RequireAuth />,
     children: [

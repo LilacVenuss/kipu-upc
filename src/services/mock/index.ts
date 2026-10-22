@@ -316,6 +316,17 @@ export const mockApi: Api = {
       db.usuarios.push({ id: nextId('u'), usuario: dni, password, nombre: `${nombres} ${apellidos}`, rol: 'CLIENTE', correo, celular, fechaNacimiento })
       save()
     },
+    async recuperar(dni) {
+      await delay(500)
+      const correo = db.usuarios.find((u) => u.usuario === dni.trim() && u.correo)?.correo
+      if (!db.usuarios.some((u) => u.usuario === dni.trim())) throw new ApiError('SIN_CUENTA', 'DNI sin cuenta', { dni: 'Este DNI no tiene una cuenta en Kipu' })
+      // ponytail: el mock no envía correos; con Supabase llega el enlace de verdad
+      return { correo: correo ? `${correo[0]}***@${correo.split('@')[1]}` : 'tu correo' }
+    },
+    async cambiarPassword() {
+      await delay(300)
+      throw new ApiError('SIN_ENLACE', 'El cambio de contraseña con enlace solo funciona con la base de datos real (Supabase)')
+    },
     async logout() {
       await delay(100)
     },

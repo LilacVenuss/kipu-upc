@@ -41,6 +41,10 @@ export interface AuthService {
   login(credenciales: Credenciales): Promise<Sesion>
   /** Público. Un DNI solo puede tener una cuenta de cliente (sí puede ser además admin de una tienda). */
   registrarCliente(input: RegistroClienteInput): Promise<void>
+  /** Público. Envía el enlace para cambiar la contraseña al correo de ese DNI; devuelve el correo enmascarado (r***a@gmail.com). */
+  recuperar(dni: string, redirectTo: string): Promise<{ correo: string }>
+  /** Con la sesión que abre el enlace de recuperación: fija la nueva contraseña (vale para todos sus roles). */
+  cambiarPassword(password: string): Promise<void>
   logout(): Promise<void>
 }
 
