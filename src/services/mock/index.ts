@@ -269,12 +269,26 @@ function assertUsuarioLibre(usuario: string, rol: Sesion['rol'], exceptoId?: str
 /**
  * Acceso del admin de una tienda. También le crea su cuenta de cliente con el mismo DNI y contraseña,
  * salvo que ya fuera cliente (se registró antes y luego solicitó su negocio): esa cuenta se conserva.
+ * Una persona tiene una sola contraseña: si ya tenía cuenta, el admin usa la que ya tenía.
  */
 function crearAdmin(usuario: string, password: string, nombre: string, tiendaId: string, contacto: Pick<MockUsuario, 'correo' | 'celular'> = {}) {
+  password = passwordDe(usuario) ?? password
   db.usuarios.push({ id: nextId('u'), usuario, password, nombre, rol: 'ADMIN_NEGOCIO', tiendaId, ...contacto })
   if (!db.usuarios.some((u) => u.usuario === usuario && u.rol === 'CLIENTE')) {
     db.usuarios.push({ id: nextId('u'), usuario, password, nombre, rol: 'CLIENTE', ...contacto })
   }
+}
+
+/** Contraseña de la persona (todas sus cuentas comparten la misma), o undefined si aún no tiene cuenta. */
+function passwordDe(dni: string) {
+  return db.usuarios.find((u) => u.usuario === dni)?.password
+}
+
+/** Un correo pertenece a un solo DNI: con él se recupera la contraseña. */
+function assertCorreoLibre(correo: string, dni: string) {
+  const c = correo.trim().toLowerCase()
+  const usado = db.usuarios.some((u) => u.usuario !== dni && u.correo?.toLowerCase() === c) || db.postulaciones.some((p) => p.dni !== dni && p.correo.toLowerCase() === c)
+  if (usado) throw new ApiError('CORREO_REGISTRADO', 'Correo ya registrado', { correo: 'Este correo ya está registrado con otro DNI' })
 }
 
 /* ---------- API ---------- */
@@ -298,6 +312,7 @@ export const mockApi: Api = {
       if (db.usuarios.some((u) => u.usuario === dni && u.rol === 'CLIENTE')) {
         throw new ApiError('DNI_REGISTRADO', 'DNI ya registrado', { dni: 'Este DNI ya tiene una cuenta de cliente' })
       }
+      assertCorreoLibre(correo, dni)
       db.usuarios.push({ id: nextId('u'), usuario: dni, password, nombre: `${nombres} ${apellidos}`, rol: 'CLIENTE', correo, celular, fechaNacimiento })
       save()
     },
@@ -314,6 +329,11 @@ export const mockApi: Api = {
         throw new ApiError('DNI_REGISTRADO', 'DNI ya registrado', { dni: 'Este DNI ya administra una tienda' })
       if (db.postulaciones.some((p) => p.dni === dni))
         throw new ApiError('SOLICITUD_PENDIENTE', 'Ya hay una solicitud en revisión', { dni: 'Ya hay una solicitud en revisión con este DNI' })
+      // Si ya es cliente, su contraseña actual prueba que el DNI es suyo (y sigue siendo su única contraseña)
+      const actual = passwordDe(dni)
+      if (actual !== undefined && actual !== input.password)
+        throw new ApiError('PASSWORD_ACTUAL', 'Ingresa tu contraseña actual', { password: 'Ya tienes cuenta en Kipu: ingresa tu contraseña actual' })
+      assertCorreoLibre(input.correo, dni)
       const { nombres, apellidos, correo, celular, negocio, ruc, rubro, ciudad, distrito, direccion, password } = input
       db.postulaciones.push({
         id: nextId('p'),
@@ -412,8 +432,10 @@ export const mockApi: Api = {
       const t = db.tiendas.find((x) => x.id === id) ?? notFound()
       const u = db.usuarios.find((x) => x.rol === 'ADMIN_NEGOCIO' && x.tiendaId === id)
       assertUsuarioLibre(cred.usuario, 'ADMIN_NEGOCIO', u?.id)
-      if (u) Object.assign(u, { usuario: cred.usuario, password: cred.password })
+      if (u) u.usuario = cred.usuario
       else crearAdmin(cred.usuario, cred.password, t.nombre, id)
+      // Una contraseña por persona: cambia en todas sus cuentas (negocio y cliente)
+      for (const x of db.usuarios) if (x.usuario === cred.usuario) x.password = cred.password
       t.adminUsuario = cred.usuario
       save()
       return clone(t)

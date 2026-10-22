@@ -87,7 +87,7 @@ export default function RegistroNegocioPage() {
         <Field label="DNI" info="Con este DNI ingresarás como negocio y como cliente. Si ya eres cliente de Kipu, usa el mismo." error={errors.dni?.message}>
           {(a) => <DigitsInput {...a} icon={IdCard} placeholder="Ingresa tu DNI" maxLength={8} autoComplete="off" {...reg('dni')} />}
         </Field>
-        <Field label="Correo" info="Aquí te avisaremos cuando tu negocio sea aprobado." error={errors.correo?.message}>
+        <Field label="Correo" info="Aquí te avisaremos cuando tu negocio sea aprobado y podrás recuperar tu contraseña. No puede estar registrado con otro DNI." error={errors.correo?.message}>
           {(a) => <IconInput {...a} icon={Mail} type="email" inputMode="email" placeholder="Ingresa tu correo" autoCapitalize="none" autoComplete="email" {...reg('correo')} />}
         </Field>
         <Field label="Celular" error={errors.celular?.message}>
@@ -152,8 +152,8 @@ export default function RegistroNegocioPage() {
         <Field label="Dirección" error={errors.direccion?.message}>
           {(a) => <IconInput {...a} icon={MapPin} placeholder="Ingresa la dirección de tu negocio" autoComplete="street-address" {...reg('direccion')} />}
         </Field>
-        <Field label="Contraseña" error={errors.password?.message}>
-          {(a) => <PasswordInput {...a} placeholder="Crea una contraseña" autoComplete="new-password" {...reg('password')} />}
+        <Field label="Contraseña" info="Es una sola para ingresar como negocio y como cliente. Si ya eres cliente de Kipu, ingresa tu contraseña actual." error={errors.password?.message}>
+          {(a) => <PasswordInput {...a} placeholder="Crea o ingresa tu contraseña" autoComplete="new-password" {...reg('password')} />}
         </Field>
 
         <Captcha error={errors.captcha?.message} {...reg('captcha')} />

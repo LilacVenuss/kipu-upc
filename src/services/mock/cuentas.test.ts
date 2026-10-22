@@ -35,17 +35,27 @@ describe('cuentas por DNI', () => {
     }
   })
 
-  it('aceptar un negocio crea admin y cliente; si ya era cliente conserva su cuenta', async () => {
-    const negocio = { nombres: 'Ana', apellidos: 'Lima', correo: 'a@x.com', celular: '912345678', negocio: 'Bazar', rubro: 'Bodega', ciudad: 'Lima', distrito: 'Lince', direccion: 'Av. 1' }
-    await api.postulaciones.enviar({ ...negocio, dni: '11112222', password: 'nueva1' })
-    await api.postulaciones.enviar({ ...negocio, dni: '45678912', password: 'nueva2' }) // Juan ya es cliente
+  it('aceptar un negocio crea admin y cliente con una sola contraseña; si ya era cliente usa la actual', async () => {
+    const negocio = { nombres: 'Ana', apellidos: 'Lima', celular: '912345678', negocio: 'Bazar', rubro: 'Bodega', ciudad: 'Lima', distrito: 'Lince', direccion: 'Av. 1' }
+    await api.postulaciones.enviar({ ...negocio, correo: 'ana@x.com', dni: '11112222', password: 'nueva1' })
+    // Juan ya es cliente: debe probar que es él con su contraseña actual
+    await expect(api.postulaciones.enviar({ ...negocio, correo: 'juan@x.com', dni: '45678912', password: 'otra' })).rejects.toMatchObject({ code: 'PASSWORD_ACTUAL' })
+    await api.postulaciones.enviar({ ...negocio, correo: 'juan@x.com', dni: '45678912', password: 'kipu123' })
     await entrar({ usuario: '10203040', password: 'kipu123' })
     for (const p of await api.postulaciones.list()) if (['11112222', '45678912'].includes(p.dni)) await api.postulaciones.aceptar(p.id)
 
-    await expect(api.auth.login({ usuario: '11112222', password: 'nueva1' })).rejects.toMatchObject({ code: 'ELEGIR_ROL' })
-    await expect(api.auth.login({ usuario: '11112222', password: 'nueva1', rol: 'CLIENTE' })).resolves.toMatchObject({ rol: 'CLIENTE' })
-    await expect(api.auth.login({ usuario: '45678912', password: 'nueva2' })).resolves.toMatchObject({ rol: 'ADMIN_NEGOCIO' })
-    await expect(api.auth.login({ usuario: '45678912', password: 'kipu123' })).resolves.toMatchObject({ rol: 'CLIENTE' })
+    for (const [dni, password] of [['11112222', 'nueva1'], ['45678912', 'kipu123']]) {
+      await expect(api.auth.login({ usuario: dni, password })).rejects.toMatchObject({ code: 'ELEGIR_ROL' })
+      await expect(api.auth.login({ usuario: dni, password, rol: 'ADMIN_NEGOCIO' })).resolves.toMatchObject({ rol: 'ADMIN_NEGOCIO' })
+    }
+  }, 15000)
+
+  it('un correo solo puede estar registrado con un DNI', async () => {
+    const persona = { nombres: 'Eva', apellidos: 'Soto', fechaNacimiento: '1990-05-20', celular: '987654321', password: 'secreto' }
+    await api.auth.registrarCliente({ ...persona, dni: '55556666', correo: 'eva@x.com' })
+    await expect(api.auth.registrarCliente({ ...persona, dni: '77776666', correo: 'EVA@x.com' })).rejects.toMatchObject({ code: 'CORREO_REGISTRADO' })
+    const negocio = { nombres: 'Eva', apellidos: 'Soto', celular: '987654321', negocio: 'Bazar', rubro: 'Bodega', ciudad: 'Lima', distrito: 'Lince', direccion: 'Av. 1', password: 'secreto' }
+    await expect(api.postulaciones.enviar({ ...negocio, dni: '77776666', correo: 'eva@x.com' })).rejects.toMatchObject({ code: 'CORREO_REGISTRADO' })
   })
 
   it('el cliente ve sus deudas en todas las tiendas que lo registraron', async () => {

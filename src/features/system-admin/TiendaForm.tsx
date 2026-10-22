@@ -154,7 +154,11 @@ export function TiendaForm({ modo, inicial, onSubmit }: { modo: 'crear' | 'edita
       <Field
         label={modo === 'crear' ? 'Contraseña' : 'Nueva contraseña'}
         optional={modo === 'editar'}
-        info={modo === 'editar' ? 'Déjala vacía para mantener la actual.' : undefined}
+        info={
+          modo === 'editar'
+            ? 'Déjala vacía para mantener la actual. Es la única contraseña de esa persona: también cambia la de su cuenta de cliente.'
+            : 'Si el DNI ya tiene cuenta en Kipu, conserva la contraseña que ya tiene.'
+        }
         error={errors.password?.message}
       >
         {(a) => <TextInput {...a} type="password" autoComplete="new-password" {...reg('password')} />}

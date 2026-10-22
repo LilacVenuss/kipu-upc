@@ -59,7 +59,7 @@ export default function RegistroClientePage() {
             <IconInput {...a} icon={CalendarDays} type="date" min="1900-01-01" max={haceAnios(EDAD_MINIMA)} autoComplete="bday" {...reg('fechaNacimiento')} />
           )}
         </Field>
-        <Field label="Correo" error={errors.correo?.message}>
+        <Field label="Correo" info="Con él podrás recuperar tu contraseña. No puede estar registrado con otro DNI." error={errors.correo?.message}>
           {(a) => <IconInput {...a} icon={Mail} type="email" inputMode="email" placeholder="Ingresa tu correo" autoCapitalize="none" autoComplete="email" {...reg('correo')} />}
         </Field>
         <Field label="Celular" error={errors.celular?.message}>
