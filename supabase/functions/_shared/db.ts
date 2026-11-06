@@ -47,6 +47,12 @@ export async function exigirTienda(req: Request) {
   return { ...q, tiendaId: c.tienda_id }
 }
 
+/** r***a@gmail.com: confirma a dónde llegó un correo sin mostrar la dirección completa. */
+export function enmascarar(correo: string) {
+  const [u, dominio] = correo.split('@')
+  return `${u[0]}***${u.length > 1 ? u[u.length - 1] : ''}@${dominio}`
+}
+
 /** Correo del usuario de Auth de una persona. */
 export async function correoDe(usuarioId: string) {
   const { data } = await admin.auth.admin.getUserById(usuarioId)

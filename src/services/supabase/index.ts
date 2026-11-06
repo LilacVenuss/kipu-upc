@@ -125,9 +125,11 @@ export const supabaseApi: Api = {
       await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token })
       return r.sesion
     },
-    async registrarCliente(input) {
-      await invocar('registro', input)
+    registrarCliente: (input) => invocar('registro', input),
+    async verificarCorreo(dni, codigo) {
+      await invocar('registro', { accion: 'verificar', dni, codigo })
     },
+    reenviarCodigo: (dni) => invocar('registro', { accion: 'reenviar', dni }),
     recuperar: (dni, redirectTo) => invocar('recuperar', { dni, redirectTo }),
     async cambiarPassword(password) {
       const { data } = await supabase.auth.getSession()

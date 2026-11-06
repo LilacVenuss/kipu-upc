@@ -58,6 +58,12 @@ export function resetMockDb() {
 }
 
 const delay = (ms = 280) => new Promise((r) => setTimeout(r, ms))
+
+/** r***a@gmail.com, igual que el servidor. */
+function enmascarar(correo: string) {
+  const [u, dominio] = correo.split('@')
+  return `${u[0]}***${u.length > 1 ? u[u.length - 1] : ''}@${dominio}`
+}
 const nextId = (prefix: string) => `${prefix}-${++db.seq}`
 const clone = <T>(v: T): T => structuredClone(v)
 
@@ -321,13 +327,25 @@ export const mockApi: Api = {
       assertCorreoLibre(correo, dni)
       db.usuarios.push({ id: nextId('u'), usuario: dni, password, nombre: `${nombres} ${apellidos}`, rol: 'CLIENTE', correo, celular, fechaNacimiento })
       save()
+      return { correo: enmascarar(correo) }
+    },
+    // ponytail: el mock no envía correos ni bloquea el ingreso sin confirmar; el código siempre es 123456
+    async verificarCorreo(_dni, codigo) {
+      await delay(400)
+      if (codigo !== '123456') throw new ApiError('CODIGO_INVALIDO', 'Código incorrecto', { codigo: 'En modo sin conexión el código es 123456' })
+    },
+    async reenviarCodigo(dni) {
+      await delay(400)
+      const correo = db.usuarios.find((u) => u.usuario === dni.trim() && u.correo)?.correo
+      if (!correo) throw new ApiError('SIN_CUENTA', 'DNI sin cuenta', { dni: 'Este DNI no tiene una cuenta en Kipu' })
+      return { correo: enmascarar(correo) }
     },
     async recuperar(dni) {
       await delay(500)
       const correo = db.usuarios.find((u) => u.usuario === dni.trim() && u.correo)?.correo
       if (!db.usuarios.some((u) => u.usuario === dni.trim())) throw new ApiError('SIN_CUENTA', 'DNI sin cuenta', { dni: 'Este DNI no tiene una cuenta en Kipu' })
       // ponytail: el mock no envía correos; con Supabase llega el enlace de verdad
-      return { correo: correo ? `${correo[0]}***@${correo.split('@')[1]}` : 'tu correo' }
+      return { correo: correo ? enmascarar(correo) : 'tu correo' }
     },
     async cambiarPassword() {
       await delay(300)

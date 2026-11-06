@@ -1,17 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CalendarDays, CircleCheck, IdCard, Mail, Smartphone, UserRound } from 'lucide-react'
-import { useState } from 'react'
+import { CalendarDays, IdCard, Mail, Smartphone, UserRound } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { z } from 'zod'
 import { useRegistrarCliente } from '@/services/queries'
 import { applyApiError, requerido } from '@/shared/lib/forms'
 import { Button } from '@/shared/ui/Button'
-import { NoticeDialog } from '@/shared/ui/ConfirmDialog'
 import { Field } from '@/shared/ui/inputs'
 import { AceptarTerminos } from './AceptarTerminos'
 import { AuthHeading, AuthLayout, Captcha, DigitsInput, IconInput, PasswordInput } from './AuthLayout'
 import { apellidos, captcha, celular, terminos, correo, dni, EDAD_MINIMA, fechaNacimiento, haceAnios, nombres, password } from './registro-schemas'
+import type { VerificarState } from './VerificarCorreoPage'
 
 const schema = z
   .object({ dni, nombres, apellidos, fechaNacimiento, correo, celular, password, confirmar: requerido('Confirma tu contraseña'), captcha, terminos })
@@ -21,7 +20,6 @@ type Values = z.infer<typeof schema>
 /** Registro de cliente: crea su acceso. Ve sus deudas cuando las tiendas lo registren con su DNI. */
 export default function RegistroClientePage() {
   const navigate = useNavigate()
-  const [creada, setCreada] = useState(false)
   const registrar = useRegistrarCliente()
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -33,8 +31,9 @@ export default function RegistroClientePage() {
 
   const onSubmit = form.handleSubmit(async ({ confirmar: _c, captcha: _k, terminos: _t, ...v }) => {
     try {
-      await registrar.mutateAsync(v)
-      setCreada(true)
+      const { correo } = await registrar.mutateAsync(v)
+      // La cuenta queda creada pero sin confirmar: sigue con el código que llegó al correo
+      navigate('/registro/verificar', { replace: true, state: { dni: v.dni, correo } satisfies VerificarState })
     } catch (e) {
       applyApiError(e, form.setError)
     }
@@ -83,15 +82,6 @@ export default function RegistroClientePage() {
       <Link to="/registro" className="mt-3 flex h-11 items-center justify-center text-[15px] font-semibold text-link">
         Volver
       </Link>
-
-      <NoticeDialog
-        open={creada}
-        onClose={() => navigate('/login', { replace: true })}
-        icon={<CircleCheck className="size-9" strokeWidth={2} aria-hidden />}
-        title="Cuenta creada"
-        actionLabel="Iniciar sesión"
-        message="Ya puedes ingresar con tu DNI. Verás tus deudas cuando una tienda te registre como cliente."
-      />
     </AuthLayout>
   )
 }

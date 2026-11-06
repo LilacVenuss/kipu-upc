@@ -13,6 +13,7 @@ import { requerido } from '@/shared/lib/forms'
 import { Button } from '@/shared/ui/Button'
 import { Field } from '@/shared/ui/inputs'
 import { AuthHeading, AuthLayout, Captcha, DigitsInput, PasswordInput } from './AuthLayout'
+import type { VerificarState } from './VerificarCorreoPage'
 
 const schema = z.object({
   usuario: requerido('Ingresa tu DNI').regex(/^\d{8,12}$/, 'El DNI tiene de 8 a 12 números'),
@@ -54,6 +55,7 @@ export default function LoginPage() {
       navigate(from && from.startsWith(homeFor(s.rol).split('/').slice(0, 2).join('/')) ? from : homeFor(s.rol), { replace: true })
     } catch (e) {
       if (e instanceof ApiError && e.code === 'ELEGIR_ROL') setElegirRol(true)
+      else if (e instanceof ApiError && e.code === 'CORREO_SIN_CONFIRMAR') navigate('/registro/verificar', { state: { dni: v.usuario, desdeLogin: true } satisfies VerificarState })
       else setError(e instanceof Error ? e.message : 'No se pudo ingresar')
     }
   }

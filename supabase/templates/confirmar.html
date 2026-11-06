@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Confirma tu correo de Kipu</title>
+</head>
+<!-- Correo: tablas y estilos en línea (Gmail y Outlook ignoran CSS externo). Mismo diseño que recuperar.html. -->
+<body style="margin:0; padding:0; background:#EEF6F1;">
+  <div style="display:none; max-height:0; overflow:hidden; opacity:0;">Tu código para terminar de crear tu cuenta de Kipu. Vence en 10 minutos.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#EEF6F1;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px; font-family:'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; color:#17211C;">
+
+          <!-- Encabezado menta con el logo -->
+          <tr>
+            <td align="center" bgcolor="#DBF3E7" style="background:#DBF3E7; background-image:linear-gradient(135deg, #DBF3E7 0%, #C9F7E1 55%, #A7F3D0 100%); border-radius:24px 24px 0 0; padding:34px 24px 30px;">
+              <img src="https://fhiikgzkbvecmixbcbnd.supabase.co/storage/v1/object/public/marca/kipu-logo-correo.png" width="168" height="69" alt="Kipu" style="display:block; border:0; width:168px; height:69px;">
+            </td>
+          </tr>
+
+          <!-- Tarjeta -->
+          <tr>
+            <td bgcolor="#FFFFFF" style="background:#FFFFFF; border-radius:0 0 24px 24px; padding:36px 32px 32px; box-shadow:0 12px 32px rgba(6,78,59,0.08);">
+              <h1 style="margin:0 0 18px; font-size:26px; line-height:1.25; font-weight:800; color:#064E3B;">Confirma tu correo</h1>
+              <p style="margin:0 0 24px; font-size:16px; line-height:1.6;">¡Bienvenido a Kipu! Usa este código para terminar de crear tu cuenta:</p>
+
+              <!-- Código -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
+                <tr>
+                  <td align="center" bgcolor="#ECFDF5" style="background:#ECFDF5; border:2px dashed #34D399; border-radius:18px; padding:22px 12px;">
+                    <div style="font-size:13px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#047857; margin-bottom:8px;">Tu código</div>
+                    <div style="font-family:'Courier New', Consolas, monospace; font-size:40px; line-height:1.1; font-weight:800; letter-spacing:12px; color:#064E3B; padding-left:12px;">{{ .Token }}</div>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 6px; font-size:14px; line-height:1.6; color:#4B5B53;">⏱️&nbsp; El código vence en <strong>10 minutos</strong>.</p>
+              <p style="margin:0; font-size:14px; line-height:1.6; color:#4B5B53;">Si no creaste una cuenta en Kipu, ignora este mensaje.</p>
+            </td>
+          </tr>
+
+          <!-- Pie -->
+          <tr>
+            <td align="center" style="padding:24px 16px 0; font-size:13px; line-height:1.6; color:#5B6B63;">
+              <strong style="color:#064E3B;">Kipu</strong> · Tu cuaderno de fiado, ahora digital<br>
+              <span style="font-size:12px; color:#7A8A82;">Este es un correo automático, por favor no respondas.</span>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

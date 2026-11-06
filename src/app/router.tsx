@@ -5,6 +5,7 @@ import IntroPage from '@/features/auth/intro/IntroPage'
 import RegistroClientePage from '@/features/auth/RegistroClientePage'
 import RegistroNegocioPage from '@/features/auth/RegistroNegocioPage'
 import RecuperarPage from '@/features/auth/RecuperarPage'
+import VerificarCorreoPage from '@/features/auth/VerificarCorreoPage'
 import RegistroPage from '@/features/auth/RegistroPage'
 import RestablecerPage from '@/features/auth/RestablecerPage'
 import CatalogItemFormPage from '@/features/business/catalogo/CatalogItemFormPage'
@@ -70,6 +71,7 @@ export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   { path: '/registro', element: <RegistroPage /> },
   { path: '/registro/cliente', element: <RegistroClientePage /> },
+  { path: '/registro/verificar', element: <VerificarCorreoPage /> },
   { path: '/registro/negocio', element: <RegistroNegocioPage /> },
   { path: '/recuperar', element: <RecuperarPage /> },
   { path: '/restablecer', element: <RestablecerPage /> },

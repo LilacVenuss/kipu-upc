@@ -39,8 +39,16 @@ export type { CatalogoFiltro }
 export interface AuthService {
   /** Falla con código ELEGIR_ROL si el DNI tiene cuenta de negocio y de cliente con esa contraseña y no se indicó `rol`. */
   login(credenciales: Credenciales): Promise<Sesion>
-  /** Público. Un DNI solo puede tener una cuenta de cliente (sí puede ser además admin de una tienda). */
-  registrarCliente(input: RegistroClienteInput): Promise<void>
+  /**
+   * Público. Un DNI solo puede tener una cuenta de cliente (sí puede ser además admin de una tienda).
+   * Envía un código de 6 dígitos al correo; no puede ingresar hasta confirmarlo (login falla con CORREO_SIN_CONFIRMAR).
+   * Devuelve el correo enmascarado.
+   */
+  registrarCliente(input: RegistroClienteInput): Promise<{ correo: string }>
+  /** Público. Confirma el correo de la cuenta de ese DNI con el código recibido. */
+  verificarCorreo(dni: string, codigo: string): Promise<void>
+  /** Público. Envía otro código (máx. uno por minuto); devuelve el correo enmascarado. */
+  reenviarCodigo(dni: string): Promise<{ correo: string }>
   /** Público. Envía el enlace para cambiar la contraseña al correo de ese DNI; devuelve el correo enmascarado (r***a@gmail.com). */
   recuperar(dni: string, redirectTo: string): Promise<{ correo: string }>
   /** Con la sesión que abre el enlace de recuperación: fija la nueva contraseña (vale para todos sus roles). */

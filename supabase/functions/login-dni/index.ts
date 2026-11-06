@@ -18,6 +18,8 @@ servir(async (b) => {
   }
 
   const { data: s, error } = await publico().auth.signInWithPassword({ email: await correoDe(persona.usuario_id), password })
+  // Supabase solo avisa "sin confirmar" si la contraseña es correcta: no revela nada a quien no la sabe
+  if (error?.code === 'email_not_confirmed') throw new ApiError('CORREO_SIN_CONFIRMAR', 'Confirma tu correo para ingresar')
   if (error || !s.session) throw incorrectos()
 
   const cuentas = ok(await admin.from('cuenta').select('rol, tienda_id, tienda(estado)').eq('dni', dni)) as unknown as {

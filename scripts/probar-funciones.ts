@@ -2,7 +2,7 @@
  * Prueba de punta a punta de las Edge Functions y del RLS contra el proyecto real (necesita scripts/seed.ts).
  * Crea cuentas de prueba (DNI 7000000x) y las borra al final. Deja una compra pagada más para Luis.
  *
- *   $env:SUPABASE_SERVICE_ROLE_KEY = ((npx supabase projects api-keys --project-ref fhiikgzkbvecmixbcbnd -o json | ConvertFrom-Json) | ? name -eq 'service_role').api_key
+ *   $env:SUPABASE_SERVICE_ROLE_KEY = ((npx supabase projects api-keys --remote=fhiikgzkbvecmixbcbnd -o json | ConvertFrom-Json) | ? name -eq 'service_role').api_key
  *   node --experimental-strip-types scripts/probar-funciones.ts
  */
 import { createClient } from '@supabase/supabase-js'
@@ -107,22 +107,39 @@ try {
   r = await llamar('compras', { accion: 'simular', draft: { clienteId: juanBodega, items: [{ itemId: arroz.id, cantidad: 1 }], modalidad: 'AL_CORTE' } }, juan)
   check('un cliente no puede usar la función de compras', r.status === 403, r.body)
 
-  // ---------- Registro de cliente ----------
-  const nuevo = { dni: '70000001', nombres: 'Prueba', apellidos: 'Uno', fechaNacimiento: '1995-01-01', correo: 'prueba1@kipu.test', celular: '911111111', password: 'secreto1' }
+  // ---------- Registro de cliente (con código al correo) ----------
+  // Gmail con "+": el código llega a la bandeja de Kipu en vez de rebotar
+  const nuevo = { dni: '70000001', nombres: 'Prueba', apellidos: 'Uno', fechaNacimiento: '1995-01-01', correo: 'kipuappsoporte+prueba1@gmail.com', celular: '911111111', password: 'secreto1' }
   r = await llamar('registro', nuevo)
-  check('registro de cliente', r.status === 200, r.body)
+  check('registro de cliente', r.status === 200 && r.body.correo === 'k***1@gmail.com', r.body)
+  r = await llamar('login-dni', { usuario: '70000001', password: 'secreto1' })
+  check('sin confirmar el correo no entra', r.body.code === 'CORREO_SIN_CONFIRMAR', r.body)
+  r = await llamar('login-dni', { usuario: '70000001', password: 'mala' })
+  check('sin confirmar y con contraseña mala no revela nada', r.body.code === 'CREDENCIALES', r.body)
+  r = await llamar('registro', { accion: 'reenviar', dni: '70000001' })
+  check('reenviar enseguida pide esperar', r.body.code === 'ESPERA', r.body)
+  r = await llamar('registro', { accion: 'verificar', dni: '70000001', codigo: '000000' })
+  check('código incorrecto', r.body.code === 'CODIGO_INVALIDO', r.body)
+  r = await llamar('registro', { ...nuevo, nombres: 'Prueba Otra' })
+  check('mismo DNI sin confirmar puede registrarse de nuevo', r.status === 200, r.body)
+  // El código real está en el correo: el admin genera uno válido para el mismo usuario
+  const { data: enlace } = await admin.auth.admin.generateLink({ type: 'magiclink', email: nuevo.correo })
+  r = await llamar('registro', { accion: 'verificar', dni: '70000001', codigo: enlace.properties?.email_otp })
+  check('código correcto confirma el correo', r.status === 200, r.body)
+  r = await llamar('registro', { accion: 'reenviar', dni: '70000001' })
+  check('ya confirmado no reenvía', r.body.code === 'YA_CONFIRMADO', r.body)
   r = await llamar('registro', nuevo)
   check('mismo DNI otra vez', r.body.code === 'DNI_REGISTRADO', r.body)
-  r = await llamar('registro', { ...nuevo, dni: '70000009', correo: 'PRUEBA1@kipu.test' })
+  r = await llamar('registro', { ...nuevo, dni: '70000009', correo: 'KIPUAPPSOPORTE+prueba1@gmail.com' })
   check('mismo correo con otro DNI (sin importar mayúsculas)', r.body.code === 'CORREO_REGISTRADO', r.body)
   r = await llamar('login-dni', { usuario: '70000001', password: 'secreto1' })
   check('el nuevo cliente entra', r.status === 200 && r.body.sesion.rol === 'CLIENTE', r.body)
 
   // ---------- Postulaciones ----------
   const negocio = { nombres: 'Prueba', apellidos: 'Dos', celular: '922222222', negocio: 'Bazar Prueba', rubro: 'Bazar', ciudad: 'Lima', distrito: 'Lince', direccion: 'Av. 1' }
-  r = await llamar('postulaciones', { accion: 'enviar', ...negocio, dni: '70000001', correo: 'prueba1@kipu.test', password: 'otra123' })
+  r = await llamar('postulaciones', { accion: 'enviar', ...negocio, dni: '70000001', correo: nuevo.correo, password: 'otra123' })
   check('cliente que postula con otra contraseña', r.body.code === 'PASSWORD_ACTUAL', r.body)
-  r = await llamar('postulaciones', { accion: 'enviar', ...negocio, dni: '70000001', correo: 'prueba1@kipu.test', password: 'secreto1' })
+  r = await llamar('postulaciones', { accion: 'enviar', ...negocio, dni: '70000001', correo: nuevo.correo, password: 'secreto1' })
   check('cliente postula con su contraseña actual', r.status === 200, r.body)
   r = await llamar('postulaciones', { accion: 'enviar', ...negocio, dni: '70000002', correo: 'prueba2@kipu.test', password: 'nueva12' })
   check('persona nueva postula', r.status === 200, r.body)
