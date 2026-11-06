@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-10-21 (checkpoint antes de /clear; ver "Checkpoint 2026-10-21" y "Pendiente").
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-11-06 (fase 0 hecha; plan de correo, código de registro y captcha en "Pendiente").
 
 ## Contexto
 
@@ -84,7 +84,8 @@
 
 | `c1d8d9c` | **Interés moratorio calculado** (ya no se carga a mano): `moraPendiente()` en `credito.ts` (y su copia del servidor, con prueba de paridad): por cada cuota vencida sin pagar, monto de la cuota × tasa moratoria efectiva (la copiada en la compra: tipo, período, capitalización) por los días de atraso 30/360, redondeo por cuota. Lo usan la app (Supabase y mock) para deuda/estado de cuenta y la función `pagos` para cobrarlo. Migración `20261021000200_mora_calculada.sql` (aplicada): se quitó `cliente.mora` y `registrar_pago` ya no la reinicia. En mora = alguna cuota vencida. Mock sin `cargos` (`DB_VERSION = 11`). Verificado: Juan en la bodega, 50 días de atraso sobre S/ 76.51 a TEA 30 % → S/ 2.84; 35/35 pruebas de punta a punta |
 
-| `3de399c` | **Supabase no se pausa**: tarea de Windows "Kipu - mantener Supabase activo" (miércoles 20:00; si la PC estaba apagada, corre al prenderla) ejecuta `scripts/mantener-activo.ps1`, que inicia sesión con la cuenta de prueba 10203040 y anota el resultado en `%LOCALAPPDATA%\kipu\mantener-activo.log`. Probada: OK. Para quitarla: `Unregister-ScheduledTask -TaskName 'Kipu - mantener Supabase activo'` |
+| `3de399c` | **Supabase no se pausa**: tarea de Windows "Kipu - mantener Supabase activo" (diaria 20:00 desde el 6-nov, antes semanal; si la PC estaba apagada, corre al prenderla) ejecuta `scripts/mantener-activo.ps1`, que inicia sesión con la cuenta de prueba 10203040 y anota el resultado en `%LOCALAPPDATA%\kipu\mantener-activo.log`. Probada: OK. Para quitarla: `Unregister-ScheduledTask -TaskName 'Kipu - mantener Supabase activo'` |
+| `6ff79a2` | **Una sola moneda: todo en soles**: `Moneda = 'PEN'`, sin selector de moneda en el formulario del cliente ni filas "Moneda" en la compra; `compras` solo acepta PEN; migración `20261021000300_solo_soles.sql` (pasa todo a PEN y borra la fila USD; **aplicada** el 6-nov, función `compras` publicada, 35/35 pruebas de punta a punta). Se conservan las columnas `moneda` (el modelo 3FN tiene la tabla MONEDA). Tarea anti-pausa pasada a **diaria** (Supabase se pausó: la semanal no corrió el 28-oct con la PC apagada → 11 días sin actividad) |
 
 ## Decisiones tomadas
 
@@ -125,13 +126,13 @@
   - Entregables del curso en `C:\Users\Antuaneth\Desktop\powerbi\`: `diagrama kipu normalizado.png` (ER en 3FN, 14 tablas; fuente HTML en el scratchpad de la sesión `950b36dd…\scratchpad\er\er3.html`, ya no existe tras /clear: regenerar desde las migraciones si hace falta), `diagrama kipu corregido.png` (versión previa), `datos de entrada kipu.txt`, `algoritmos kipu.txt`. También se redactaron en el chat (no guardadas): tablas "Qué se pidió / Herramienta / % apoyo / Integrante / Se aceptó o corrigió" e introducción del informe (alumnos UPC).
   - Reglas de cuentas: **una contraseña por persona** (todos sus roles) y **correo único por DNI**; un cliente que postula su negocio usa su contraseña actual.
   - **Supabase** (proyecto `fhiikgzkbvecmixbcbnd`, São Paulo): esquema 3FN con RLS, operaciones transaccionales, 7 Edge Functions, datos de prueba, prueba de punta a punta, pantallas conectadas (`VITE_API_MODE=supabase`), recuperación de contraseña (pantallas `/recuperar` y `/restablecer`), **interés moratorio calculado**.
-  - Tarea de Windows semanal (miércoles 20:00) que inicia sesión para que Supabase no pause el proyecto.
+  - Tarea de Windows diaria (20:00) que inicia sesión para que Supabase no pause el proyecto.
   - Repositorio privado `LilacVenuss/kipu-upc` (historial sin coautor).
 - **Cómo operar Supabase** (la CLI ya está vinculada y con sesión en esta PC; si pide login: el usuario corre `npx supabase login` y `npx supabase link --project-ref fhiikgzkbvecmixbcbnd` en una PowerShell propia, no en el chat):
-  - Migraciones: nuevo archivo `supabase/migrations/<AAAAMMDDhhmmss>_nombre.sql` → `npx supabase db push --yes`.
-  - Funciones: `npx supabase functions deploy [nombre] --project-ref fhiikgzkbvecmixbcbnd --use-api` (sin Docker ni Deno en la PC).
+  - Migraciones: nuevo archivo `supabase/migrations/<AAAAMMDDhhmmss>_nombre.sql` → `npx supabase db push --remote --dry-run` y luego `npx supabase db push --remote --yes` (la CLI v3 apunta a la base local si falta `--remote`).
+  - Funciones: `npx supabase functions deploy [nombre] --remote=fhiikgzkbvecmixbcbnd --use-api --yes` (sin Docker ni Deno en la PC).
   - Config de Auth (`supabase/config.toml`): `npx supabase config push --project-ref fhiikgzkbvecmixbcbnd` muestra la diferencia y pregunta; responder con `"y\`n" |` delante. Ojo: compara TODO (auth, storage, mfa…): igualar antes los valores que no se quieren cambiar.
-  - service_role sin guardarla en archivos: `$env:SUPABASE_SERVICE_ROLE_KEY = ((npx supabase projects api-keys --project-ref fhiikgzkbvecmixbcbnd -o json | ConvertFrom-Json) | ? name -eq 'service_role').api_key` y al terminar `Remove-Item Env:SUPABASE_SERVICE_ROLE_KEY`. Con ella: `node --experimental-strip-types scripts/probar-funciones.ts` (35 pruebas reales, deben dar "Todo bien") o `scripts/seed.ts` (solo si la base está vacía).
+  - service_role sin guardarla en archivos: `$env:SUPABASE_SERVICE_ROLE_KEY = ((npx supabase projects api-keys --remote=fhiikgzkbvecmixbcbnd -o json | ConvertFrom-Json) | ? name -eq 'service_role').api_key` y al terminar `Remove-Item Env:SUPABASE_SERVICE_ROLE_KEY`. Con ella: `node --experimental-strip-types scripts/probar-funciones.ts` (35 pruebas reales, deben dar "Todo bien") o `scripts/seed.ts` (solo si la base está vacía).
   - El cálculo financiero existe en dos copias (`src/shared/lib/credito.ts` y `supabase/functions/_shared/credito.ts`): `credito.test.ts` exige que den lo mismo; cambiar ambas.
 - Entorno:
   - La PC del usuario tiene apagados los "Efectos de animación" de Windows → el navegador pide movimiento reducido. Toda animación debe verse también así (misma secuencia con fundidos). Probar capturas con `prefers-reduced-motion: reduce` y `no-preference`.
@@ -145,11 +146,13 @@
 
 ## Pendiente / por decidir
 
-### 1. Lo que falta de Supabase (siguiente)
-- **Correo de recuperación real** (lo hace el usuario + Claude): hoy el correo por defecto de Supabase solo llega a miembros del equipo del proyecto. Pasos: (a) el usuario crea cuenta en Resend (resend.com → API Keys) y en Supabase **Authentication → Emails → SMTP Settings** pone host `smtp.resend.com`, port `465`, user `resend`, pass = API key, sender `onboarding@resend.dev`, nombre `Kipu`; (b) Claude descomenta `[auth.email.template.recovery]` en `config.toml` (plantilla lista en `supabase/templates/recuperar.html`; el plan gratuito la rechaza sin SMTP propio) y hace `config push`; (c) probar con una cuenta con correo real (registrarse como cliente con un DNI nuevo) → `/recuperar` → enlace → `/restablecer`.
-- **Correos de postulación aceptada / denegada**: pendientes, marcados con "Pendiente:" en `supabase/functions/postulaciones/index.ts`. Necesitan el mismo SMTP (enviar desde la función, p. ej. con la API de Resend y un secreto `RESEND_API_KEY` en `npx supabase secrets set`).
-- **Solo soles** (hecho en código, sin commit): `Moneda = 'PEN'`, sin selector de moneda en el formulario del cliente ni filas "Moneda" en la compra; `compras` solo acepta PEN; migración `20261021000300_solo_soles.sql` (pasa todo a PEN y borra la fila USD). **Falta**: `npx supabase db push --yes` y `npx supabase functions deploy compras --project-ref fhiikgzkbvecmixbcbnd --use-api` (requieren aprobación del usuario). Se conservan las columnas `moneda` (el modelo 3FN tiene la tabla MONEDA).
-- Captcha "No soy un robot": solo visual (requisito de la profesora; decidir si hacerlo real, p. ej. Cloudflare Turnstile, que Supabase Auth soporta).
+### 1. Plan aprobado (2026-11-06): correo real, código de registro y captcha
+- Fase 0 **hecha** (soles aplicado en Supabase y tarea diaria; ver "Hecho").
+- **Fase 1 hecha (6-nov, sin commit)**: SMTP Gmail guardado por el usuario en el panel (host `smtp.gmail.com` 465, remitente "Kipu" <kipuappsoporte@gmail.com>, límite 30 correos/h). El SMTP **no** se declara en `config.toml` a propósito (`config push` v3 solo cambia lo declarado; así no pide la contraseña). `config.toml` igualado al remoto (pooler 15/600, `auth.sms.enable_confirmations = true`, `email_sent = 30`) y plantilla de recuperación en español subida con `config push --yes`. Probado: correo real llega y el enlace abre `/restablecer`. Cliente temporal DNI `70000099` (correo kipuappsoporte) creado para la prueba: **borrarlo** (libera el correo).
+- Detalle de la Fase 1 (referencia), **correo real con Gmail SMTP** (Resend descartado: sin dominio propio solo envía al dueño de la cuenta). Correo creado para Kipu: `kipuappsoporte@gmail.com` (6-nov), remitente "Kipu". El usuario activa la verificación en 2 pasos y crea una contraseña de aplicación; SMTP `smtp.gmail.com` 465, user = el correo, pass = contraseña de aplicación (no guardarla en archivos). Luego activar `[auth.email.template.recovery]` (plantilla en `supabase/templates/recuperar.html`) y probar `/recuperar` con un correo real.
+- **Fase 2, código de confirmación al registrarse (solo registro de cliente)**: `enable_confirmations`, OTP de 6 dígitos que vence en 10 min, plantilla "Confirmar registro" con `{{ .Token }}`; `registro` crea el usuario sin confirmar (signUp, que envía el correo); pantalla `/registro/verificar` (6 casillas, "Reenviar código" cada 60 s, `verifyOtp`); login sin confirmar → "Confirma tu correo" y lleva a verificar; un DNI sin confirmar puede registrarse de nuevo; mock con código fijo `123456`.
+- **Fase 3, captcha real con Cloudflare Turnstile**: widget en login, registro de cliente, registro de negocio y recuperar; token validado en las Edge Functions (`siteverify`, secreto `TURNSTILE_SECRET` con `supabase secrets set`, lo pone el usuario); llamadas con service_role (pruebas) lo saltan; `mantener-activo.ps1` pasa a una consulta simple en vez de iniciar sesión. Claves de prueba: site `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`.
+- **Fase 4, correos de postulación aceptada / denegada** (marcados "Pendiente:" en `supabase/functions/postulaciones/index.ts`): enviar desde la función por el mismo Gmail (puerto 465).
 
 ### 2. Después: Vercel
 - Importar `LilacVenuss/kipu-upc` en Vercel, variables `VITE_API_MODE=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (las de `.env.local`), rewrite de SPA a `index.html`.
