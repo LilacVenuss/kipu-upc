@@ -45,7 +45,7 @@ export function useAceptarPostulacion() {
 export function useDenegarPostulacion() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => api.postulaciones.denegar(id),
+    mutationFn: ({ id, motivo }: { id: string; motivo: string }) => api.postulaciones.denegar(id, motivo),
     onSuccess: () => qc.invalidateQueries({ queryKey: [...keys.postulaciones, 'list'] }),
   })
 }

@@ -64,8 +64,8 @@ export interface PostulacionesService {
   get(id: string): Promise<Postulacion>
   /** Crea la tienda y el acceso del responsable (ingresa con su DNI) y quita la solicitud. */
   aceptar(id: string): Promise<Tienda>
-  /** Quita la solicitud. */
-  denegar(id: string): Promise<void>
+  /** Quita la solicitud y avisa al responsable por correo con el motivo (10 a 500 caracteres). */
+  denegar(id: string, motivo: string): Promise<void>
 }
 
 export interface TiendasService {

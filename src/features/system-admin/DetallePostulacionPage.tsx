@@ -9,10 +9,15 @@ import { applyApiError } from '@/shared/lib/forms'
 import { formatDate } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/Button'
 import { Card, SectionTitle } from '@/shared/ui/Card'
+import { Field, TextArea } from '@/shared/ui/inputs'
 import { ConfirmSheet } from '@/shared/ui/Sheet'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { toast } from '@/shared/ui/Toast'
 import { RubroIcon } from './rubros'
+
+// Igual que el servidor (supabase/functions/postulaciones)
+const MOTIVO_MIN = 10
+const MOTIVO_MAX = 500
 
 /** Lista de datos etiqueta → valor. */
 function Datos({ filas }: { filas: [string, string | undefined][] }) {
@@ -40,22 +45,31 @@ export default function DetallePostulacionPage() {
   const aceptar = useAceptarPostulacion()
   const denegar = useDenegarPostulacion()
   const [confirmar, setConfirmar] = useState<'aceptar' | 'denegar' | null>(null)
+  // Al denegar se explica el motivo: llega en el correo al responsable
+  const [motivo, setMotivo] = useState('')
+  const [errorMotivo, setErrorMotivo] = useState<string>()
   const negocio = query.data?.negocio ?? ''
+
+  const cerrar = () => {
+    setConfirmar(null)
+    setErrorMotivo(undefined)
+  }
 
   const resolver = async () => {
     if (!confirmar) return
+    if (confirmar === 'denegar' && motivo.trim().length < MOTIVO_MIN) return setErrorMotivo(`Explica el motivo en al menos ${MOTIVO_MIN} caracteres`)
     try {
       if (confirmar === 'aceptar') {
         await aceptar.mutateAsync(postulacionId)
         toast.success(`${negocio} ya forma parte de Kipu`)
       } else {
-        await denegar.mutateAsync(postulacionId)
+        await denegar.mutateAsync({ id: postulacionId, motivo: motivo.trim() })
         toast.success('Postulación denegada')
       }
       navigate('/sistema/postulaciones', { replace: true })
     } catch (e) {
       applyApiError(e)
-      setConfirmar(null)
+      cerrar()
     }
   }
 
@@ -113,18 +127,37 @@ export default function DetallePostulacionPage() {
 
       <ConfirmSheet
         open={confirmar !== null}
-        onClose={() => setConfirmar(null)}
+        onClose={cerrar}
         title={confirmar === 'aceptar' ? `¿Aceptar ${negocio}?` : `¿Denegar ${negocio}?`}
         confirmLabel={confirmar === 'aceptar' ? 'Aceptar' : 'Denegar'}
         tone={confirmar === 'aceptar' ? 'primary' : 'danger'}
         loading={aceptar.isPending || denegar.isPending}
         onConfirm={resolver}
       >
-        <p className="text-muted">
-          {confirmar === 'aceptar'
-            ? 'La tienda se registrará y el responsable podrá ingresar con su DNI.'
-            : 'La solicitud se quitará de la lista de postulaciones.'}
-        </p>
+        {confirmar === 'aceptar' ? (
+          <p className="text-muted">La tienda se registrará y el responsable podrá ingresar con su DNI. Le avisaremos por correo.</p>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-muted">La solicitud se quitará de la lista. El responsable recibirá un correo con este motivo.</p>
+            <Field label="Motivo del rechazo" error={errorMotivo}>
+              {(a) => (
+                <TextArea
+                  {...a}
+                  value={motivo}
+                  maxLength={MOTIVO_MAX}
+                  placeholder="Ej.: El RUC no corresponde al negocio. Revísalo y envía una nueva solicitud."
+                  onChange={(e) => {
+                    setMotivo(e.target.value)
+                    setErrorMotivo(undefined)
+                  }}
+                />
+              )}
+            </Field>
+            <p className="-mt-2 px-1 text-right text-xs text-muted">
+              <span className="num">{motivo.length}</span>/{MOTIVO_MAX}
+            </p>
+          </div>
+        )}
       </ConfirmSheet>
     </ScreenLayout>
   )

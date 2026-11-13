@@ -418,7 +418,7 @@ export const mockApi: Api = {
       await delay(400)
       if (!db.postulaciones.some((x) => x.id === id)) notFound()
       db.postulaciones = db.postulaciones.filter((x) => x.id !== id)
-      // Pendiente: correo de rechazo al responsable
+      // ponytail: el mock no envía el correo con el motivo; con Supabase sí llega
       save()
     },
   },

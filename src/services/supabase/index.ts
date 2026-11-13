@@ -162,8 +162,8 @@ export const supabaseApi: Api = {
       return postulacionDe(await q(supabase.from('postulacion').select('*').eq('id', id).maybeSingle()))
     },
     aceptar: (id) => invocar<Tienda>('postulaciones', { accion: 'aceptar', id }),
-    async denegar(id) {
-      await invocar('postulaciones', { accion: 'denegar', id })
+    async denegar(id, motivo) {
+      await invocar('postulaciones', { accion: 'denegar', id, motivo })
     },
   },
 

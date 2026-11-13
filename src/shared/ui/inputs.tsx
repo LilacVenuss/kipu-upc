@@ -1,5 +1,5 @@
 import { Camera, ChevronDown, ChevronUp, Lock, Minus, Plus, Search, X } from 'lucide-react'
-import { useId, useRef, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes } from 'react'
+import { useId, useRef, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { InfoTip } from '@/shared/components/InfoTip'
 import { cn } from '@/shared/lib/cn'
 
@@ -45,6 +45,11 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputE
 
 export function TextInput({ className, ...rest }: InputProps) {
   return <input className={cn(control, className)} {...rest} />
+}
+
+/** Texto largo: mismo estilo que TextInput, 4 líneas y se puede agrandar. */
+export function TextArea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: Ref<HTMLTextAreaElement> }) {
+  return <textarea rows={4} className={cn(control, 'h-auto min-h-28 resize-y py-3 leading-relaxed', className)} {...rest} />
 }
 
 function Affixed({ prefix, suffix, className, ...rest }: InputProps & { prefix?: string; suffix?: string }) {

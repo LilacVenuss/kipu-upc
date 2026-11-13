@@ -1,9 +1,10 @@
 // Solicitudes de registro de negocio.
 //   enviar  (público): guarda la solicitud. Si la persona no tiene cuenta crea su usuario de Auth (aún sin roles);
 //                      si ya es cliente, su contraseña actual prueba que el DNI es suyo.
-//   aceptar (Admin Sistema): tienda + persona + cuentas de negocio y cliente.
-//   denegar (Admin Sistema): borra la solicitud y el usuario creado al enviarla.
+//   aceptar (Admin Sistema): tienda + persona + cuentas de negocio y cliente; correo de aprobación al responsable.
+//   denegar (Admin Sistema): borra la solicitud y el usuario creado al enviarla; correo de rechazo con el motivo que escribió.
 // La lista y el detalle se leen directo de la tabla (RLS: solo el Admin Sistema).
+import { correoAceptada, correoDenegada, enviarCorreo } from '../_shared/correo.ts'
 import { admin, correoDe, crearUsuario, exigirCorreoLibre, exigirSistema, ok, publico, tiendaConAdmin } from '../_shared/db.ts'
 import { ApiError, type Body, exigir, exigirCaptcha, id as idValido, noEncontrado, RE, servir, texto } from '../_shared/http.ts'
 
@@ -59,18 +60,22 @@ async function enviar(b: Body) {
 }
 
 async function aceptar(id: string) {
+  // Se lee antes: aceptar_postulacion borra la solicitud
+  const p = ok(await admin.from('postulacion').select('nombres, negocio, correo').eq('id', id).maybeSingle())
+  if (!p) throw noEncontrado()
   const { data, error } = await admin.rpc('aceptar_postulacion', { pid: id })
   if (error) {
     if (error.message.startsWith('NO_ENCONTRADO')) throw noEncontrado()
     if (error.message.startsWith('USUARIO_EXISTE')) throw new ApiError('USUARIO_EXISTE', 'Este DNI ya administra una tienda')
     throw error
   }
-  // Pendiente: correo de aceptación al responsable
+  await enviarCorreo(p.correo, correoAceptada(p))
   return tiendaConAdmin(data as string)
 }
 
-async function denegar(id: string) {
-  const p = ok(await admin.from('postulacion').select('usuario_id').eq('id', id).maybeSingle())
+async function denegar(id: string, motivo: string) {
+  exigir(motivo.length >= 10 && motivo.length <= 500, 'motivo', 'Explica el motivo en 10 a 500 caracteres')
+  const p = ok(await admin.from('postulacion').select('usuario_id, nombres, negocio, correo').eq('id', id).maybeSingle())
   if (!p) throw noEncontrado()
   ok(await admin.from('postulacion').delete().eq('id', id))
   // El usuario creado al enviarla ya no sirve (si nadie lo usa como persona)
@@ -78,7 +83,7 @@ async function denegar(id: string) {
     const enUso = ok(await admin.from('persona').select('dni').eq('usuario_id', p.usuario_id).maybeSingle())
     if (!enUso) await admin.auth.admin.deleteUser(p.usuario_id)
   }
-  // Pendiente: correo de rechazo al responsable
+  await enviarCorreo(p.correo, correoDenegada({ ...p, motivo }))
 }
 
 servir(async (b, req) => {
@@ -89,6 +94,6 @@ servir(async (b, req) => {
   await exigirSistema(req)
   const id = idValido(b.id)
   if (b.accion === 'aceptar') return aceptar(id)
-  if (b.accion === 'denegar') return denegar(id)
+  if (b.accion === 'denegar') return denegar(id, texto(b.motivo))
   throw new ApiError('ACCION', 'Acción no válida')
 })
