@@ -1,6 +1,6 @@
 # Kipu — estado del proyecto
 
-> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-11-06 (fase 0 hecha; plan de correo, código de registro y captcha en "Pendiente").
+> Checkpoint vivo. Se actualiza con cada cambio. Última actualización: 2026-11-13 (fases 0–5 hechas: soles, correo real, código de registro, captcha real, correos de postulación con motivo, publicada en https://kipu-upc.vercel.app; fase 6 de cierre en curso, ver "Pendiente").
 
 ## Contexto
 
@@ -157,7 +157,9 @@
 - **Fase 4 hecha (13-nov, sin commit)**: `supabase/functions/_shared/correo.ts` (nodemailer `npm:nodemailer@6.9.16`, Gmail `smtp.gmail.com` 465 con la contraseña de aplicación "Kipu correos" en el secreto `SMTP_PASS`, puesto por el usuario en el panel; mismo diseño que las plantillas de Auth). Aceptar → "¡Tu negocio fue aprobado en Kipu!" (cómo ingresar + botón "Ingresar a Kipu"); denegar → "Sobre tu solicitud en Kipu" con recuadro naranja **Motivo** (texto que escribe el Admin Sistema, obligatorio de 10 a 500 caracteres, respeta saltos de línea) y botón "Enviar una nueva solicitud". Si el correo falla no se deshace la operación (solo `console.error`). Botones usan el secreto `APP_URL` (sin él: `http://localhost:5173`) → **ponerlo al publicar en Vercel**. Front: confirmación de denegar con campo "Motivo del rechazo" (`TextArea` nuevo en `shared/ui/inputs.tsx`, contador /500); contrato `postulaciones.denegar(id, motivo)`; mock no envía correo. Pruebas: correos de prueba a `kipuappsoporte+…@gmail.com`; caso "denegar sin un motivo claro"; "Todo bien". Verificado en Chrome: denegar sin motivo muestra error; con motivo de dos líneas → "Postulación denegada".
 - Detalle de la Fase 4 (referencia), **correos de postulación aceptada / denegada** (marcados "Pendiente:" en `supabase/functions/postulaciones/index.ts`): enviar desde la función por el mismo Gmail (puerto 465).
 
-### 2. Vercel (fase 5, en curso 13-nov)
+### 2. Vercel (fase 5 hecha 13-nov) y cierre (fase 6)
+- Fase 6 (13-nov): typecheck, lint, 33 pruebas del front y `probar-funciones.ts` "Todo bien". En la app publicada: registro de cliente → código → "Cuenta confirmada"; "¿Olvidaste tu contraseña?" → "Revisa tu correo" (el primer intento chocó con el límite de 1 correo por minuto tras el código de registro: sale como aviso flotante). Usuario de prueba 70000006 borrado. Error `CAPTCHA` ahora sin `fieldErrors` (se muestra como aviso; bajo el widget se borraba solo). **Falta**: que el usuario lo pruebe desde su celular con su propio correo y enviar las preguntas a la profesora (sección 3).
+- Llamadas REST de admin desde PowerShell: la clave `sb_secret_…` falla con "Forbidden use of secret API key in browser" (el User-Agent de PowerShell dice Mozilla); usar la `service_role` legacy (JWT) o `curl`.
 - **Publicada: https://kipu-upc.vercel.app** (proyecto `kipu-upc` en la cuenta Hobby "Athena TOBE" del usuario `lilacvenuss`; el otro proyecto de esa cuenta, `project-clybm`, es de otro curso: no tocarlo). GitHub App de Vercel instalada solo para `kipu-upc`; cada push a `main` despliega solo. `vercel.json` con rewrite de la SPA a `index.html`. Variables en Vercel (Production y Preview): `VITE_API_MODE=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable), `VITE_TURNSTILE_SITE_KEY`. No se agregó la integración de Supabase que ofrece Vercel (crearía otra base).
 - Supabase apuntado a Vercel: `site_url = https://kipu-upc.vercel.app`, redirecciones `/restablecer` de Vercel y de localhost (config push hecho); secreto `APP_URL=https://kipu-upc.vercel.app` (botones de los correos de postulación).
 - Hostname `kipu-upc.vercel.app` agregado al widget Kipu de Turnstile (además de `localhost`). Verificado en la app publicada: captcha, login de Rosa eligiendo rol, inicio del negocio y recarga de una ruta interna (`/negocio/clientes`) con la sesión intacta.
@@ -172,7 +174,7 @@
 
 ### 4. Opcional
 - Dividir el bundle por rol (Vite avisa >500 kB).
-- Quitar la tarea semanal al terminar el curso: `Unregister-ScheduledTask -TaskName 'Kipu - mantener Supabase activo'`.
+- Quitar la tarea diaria al terminar el curso: `Unregister-ScheduledTask -TaskName 'Kipu - mantener Supabase activo'`.
 
 ## Convenciones de trabajo
 

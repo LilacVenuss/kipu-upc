@@ -44,7 +44,8 @@ export const noEncontrado = () => new ApiError('NO_ENCONTRADO', 'No encontrado',
 export async function exigirCaptcha(b: Body, req: Request) {
   // El gateway solo acepta las claves sb_ en el encabezado apikey (y lo reenvía a la función)
   if (req.headers.get('apikey') === Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) return
-  const falla = () => new ApiError('CAPTCHA', 'Vuelve a completar el captcha', { captcha: 'Vuelve a completar el captcha' })
+  // Sin fieldErrors a propósito: el front lo muestra como aviso; bajo el widget se borraría al llegar el token nuevo
+  const falla = () => new ApiError('CAPTCHA', 'No pudimos verificar el captcha. Espera a que se marque y vuelve a intentarlo.')
   const token = texto(b.captcha)
   if (!token) throw falla()
   const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
