@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { CalendarDays, IdCard, Mail, Smartphone, UserRound } from 'lucide-react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { z } from 'zod'
@@ -24,18 +25,26 @@ export default function RegistroClientePage() {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
-    defaultValues: { dni: '', nombres: '', apellidos: '', fechaNacimiento: '', correo: '', celular: '', password: '', confirmar: '', captcha: false, terminos: false },
+    defaultValues: { dni: '', nombres: '', apellidos: '', fechaNacimiento: '', correo: '', celular: '', password: '', confirmar: '', captcha: '', terminos: false },
   })
   const { errors, isSubmitting } = form.formState
   const reg = form.register
+  // Cambiar la key vuelve a montar el captcha: el token anterior ya no sirve
+  const [captchaKey, setCaptchaKey] = useState(0)
+  const nuevoCaptcha = () => {
+    form.setValue('captcha', '')
+    setCaptchaKey((k) => k + 1)
+  }
 
-  const onSubmit = form.handleSubmit(async ({ confirmar: _c, captcha: _k, terminos: _t, ...v }) => {
+  const onSubmit = form.handleSubmit(async ({ confirmar: _c, terminos: _t, ...v }) => {
     try {
       const { correo } = await registrar.mutateAsync(v)
       // La cuenta queda creada pero sin confirmar: sigue con el código que llegó al correo
       navigate('/registro/verificar', { replace: true, state: { dni: v.dni, correo } satisfies VerificarState })
     } catch (e) {
       applyApiError(e, form.setError)
+      // El token ya se usó: se pide uno nuevo para el siguiente intento
+      nuevoCaptcha()
     }
   })
 
@@ -71,7 +80,7 @@ export default function RegistroClientePage() {
           {(a) => <PasswordInput {...a} placeholder="Confirma tu contraseña" autoComplete="new-password" {...reg('confirmar')} />}
         </Field>
 
-        <Captcha error={errors.captcha?.message} {...reg('captcha')} />
+        <Captcha key={captchaKey} error={errors.captcha?.message} onToken={(t) => form.setValue('captcha', t ?? '', { shouldValidate: form.formState.isSubmitted })} />
         <AceptarTerminos error={errors.terminos?.message} {...reg('terminos')} />
 
         <Button type="submit" loading={isSubmitting} className="h-14 text-lg">

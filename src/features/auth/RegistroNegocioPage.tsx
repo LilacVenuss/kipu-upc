@@ -54,12 +54,18 @@ export default function RegistroNegocioPage() {
       distrito: '',
       direccion: '',
       password: '',
-      captcha: false,
+      captcha: '',
       terminos: false,
     },
   })
   const { errors } = form.formState
   const reg = form.register
+  // Cambiar la key vuelve a montar el captcha: el token anterior ya no sirve
+  const [captchaKey, setCaptchaKey] = useState(0)
+  const nuevoCaptcha = () => {
+    form.setValue('captcha', '')
+    setCaptchaKey((k) => k + 1)
+  }
   // En Lima se elige el distrito de la lista; en otras ciudades se escribe
   const esLima = useWatch({ control: form.control, name: 'ciudad' }) === 'Lima'
   const ciudad = reg('ciudad')
@@ -70,6 +76,8 @@ export default function RegistroNegocioPage() {
       setEnviada(true)
     } catch (e) {
       applyApiError(e, form.setError)
+      // El token ya se usó: se pide uno nuevo para el siguiente intento
+      nuevoCaptcha()
     }
   })
 
@@ -156,7 +164,7 @@ export default function RegistroNegocioPage() {
           {(a) => <PasswordInput {...a} placeholder="Crea o ingresa tu contraseña" autoComplete="new-password" {...reg('password')} />}
         </Field>
 
-        <Captcha error={errors.captcha?.message} {...reg('captcha')} />
+        <Captcha key={captchaKey} error={errors.captcha?.message} onToken={(t) => form.setValue('captcha', t ?? '', { shouldValidate: form.formState.isSubmitted })} />
         <AceptarTerminos error={errors.terminos?.message} {...reg('terminos')} />
 
         <Button type="submit" loading={enviar.isPending} className="h-14 text-lg">

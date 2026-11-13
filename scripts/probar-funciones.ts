@@ -2,7 +2,8 @@
  * Prueba de punta a punta de las Edge Functions y del RLS contra el proyecto real (necesita scripts/seed.ts).
  * Crea cuentas de prueba (DNI 7000000x) y las borra al final. Deja una compra pagada más para Luis.
  *
- *   $env:SUPABASE_SERVICE_ROLE_KEY = ((npx supabase projects api-keys --remote=fhiikgzkbvecmixbcbnd -o json | ConvertFrom-Json) | ? name -eq 'service_role').api_key
+ *   $env:SUPABASE_SERVICE_ROLE_KEY = ((npx supabase projects api-keys --remote=fhiikgzkbvecmixbcbnd --reveal -o json | ConvertFrom-Json) | ? type -eq 'secret').api_key
+ *   (la clave secreta nueva sb_secret_…: es la que las funciones reconocen para saltar el captcha)
  *   node --experimental-strip-types scripts/probar-funciones.ts
  */
 import { createClient } from '@supabase/supabase-js'
@@ -17,10 +18,15 @@ function check(nombre: string, cond: boolean, detalle?: unknown) {
   if (!cond) fallas++
 }
 
-async function llamar(fn: string, body: unknown, token?: string) {
+/**
+ * Con `token`, como esa persona. Sin token, con la clave secreta en `apikey`: así las funciones públicas no piden captcha
+ * (ver exigirCaptcha). Con null, como el navegador sin sesión (clave pública, sin captcha).
+ */
+async function llamar(fn: string, body: unknown, token?: string | null) {
+  const apikey = token === undefined ? process.env.SUPABASE_SERVICE_ROLE_KEY! : PUBLICA
   const r = await fetch(`${URL}/functions/v1/${fn}`, {
     method: 'POST',
-    headers: { apikey: PUBLICA, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { apikey, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(body),
   })
   return { status: r.status, body: await r.json() }
@@ -161,6 +167,16 @@ try {
   check('denegar', r.status === 200, r.body)
   const { data: borrado } = await admin.auth.admin.getUserById(post2!.usuario_id)
   check('denegar borra el usuario creado al postular', !borrado.user, borrado)
+
+  // ---------- Captcha (como desde el navegador: sin service_role) ----------
+  r = await llamar('login-dni', { usuario: '41526374', password: 'kipu123' }, null)
+  check('login sin captcha', r.body.code === 'CAPTCHA', r.body)
+  r = await llamar('registro', { ...nuevo, dni: '70000008', correo: 'kipuappsoporte+prueba8@gmail.com' }, null)
+  check('registro sin captcha', r.body.code === 'CAPTCHA', r.body)
+  r = await llamar('recuperar', { dni: '41526374' }, null)
+  check('recuperar sin captcha', r.body.code === 'CAPTCHA', r.body)
+  r = await llamar('postulaciones', { accion: 'enviar', ...negocio, dni: '70000008', correo: 'kipuappsoporte+prueba8@gmail.com', password: 'nueva12' }, null)
+  check('postular sin captcha', r.body.code === 'CAPTCHA', r.body)
 
   // ---------- Recuperar ----------
   r = await llamar('recuperar', { dni: '79999999' })

@@ -9,25 +9,30 @@ import { applyApiError, requerido } from '@/shared/lib/forms'
 import { Button } from '@/shared/ui/Button'
 import { NoticeDialog } from '@/shared/ui/ConfirmDialog'
 import { Field } from '@/shared/ui/inputs'
-import { AuthHeading, AuthLayout, DigitsInput } from './AuthLayout'
+import { AuthHeading, AuthLayout, Captcha, DigitsInput } from './AuthLayout'
+import { captcha } from './registro-schemas'
 
-const schema = z.object({ dni: requerido('Ingresa tu DNI').regex(/^\d{8,12}$/, 'El DNI tiene de 8 a 12 números') })
+const schema = z.object({ dni: requerido('Ingresa tu DNI').regex(/^\d{8,12}$/, 'El DNI tiene de 8 a 12 números'), captcha })
 type Values = z.infer<typeof schema>
 
 /** "¿Olvidaste tu contraseña?": con el DNI se envía un enlace al correo de la cuenta. */
 export default function RecuperarPage() {
   const navigate = useNavigate()
   const [correo, setCorreo] = useState<string | null>(null)
-  const form = useForm<Values>({ resolver: zodResolver(schema), mode: 'onTouched', defaultValues: { dni: '' } })
+  const form = useForm<Values>({ resolver: zodResolver(schema), mode: 'onTouched', defaultValues: { dni: '', captcha: '' } })
   const { errors, isSubmitting } = form.formState
+  // Cambiar la key vuelve a montar el captcha: el token anterior ya no sirve
+  const [captchaKey, setCaptchaKey] = useState(0)
 
   const onSubmit = form.handleSubmit(async (v) => {
     try {
       // El enlace del correo abre /restablecer en esta misma app
-      const r = await api.auth.recuperar(v.dni, `${window.location.origin}/restablecer`)
+      const r = await api.auth.recuperar(v.dni, `${window.location.origin}/restablecer`, v.captcha)
       setCorreo(r.correo)
     } catch (e) {
       applyApiError(e, form.setError)
+      form.setValue('captcha', '')
+      setCaptchaKey((k) => k + 1)
     }
   })
 
@@ -39,6 +44,7 @@ export default function RecuperarPage() {
         <Field label="DNI" error={errors.dni?.message}>
           {(a) => <DigitsInput {...a} icon={IdCard} placeholder="Ingresa tu DNI" maxLength={12} autoComplete="username" {...form.register('dni')} />}
         </Field>
+        <Captcha key={captchaKey} error={errors.captcha?.message} onToken={(t) => form.setValue('captcha', t ?? '', { shouldValidate: form.formState.isSubmitted })} />
         <Button type="submit" loading={isSubmitting} className="h-14 text-lg">
           Enviar enlace
         </Button>

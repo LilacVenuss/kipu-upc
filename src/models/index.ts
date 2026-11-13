@@ -18,6 +18,8 @@ export interface Sesion {
 export interface Credenciales {
   usuario: string
   password: string
+  /** Token del captcha (Cloudflare Turnstile); cada token sirve una sola vez */
+  captcha?: string
   /** Solo si el mismo DNI tiene cuenta de negocio y de cliente con esa contraseña */
   rol?: Rol
 }
@@ -31,6 +33,7 @@ export interface RegistroClienteInput {
   correo: string
   celular: string
   password: string
+  captcha?: string
 }
 
 /* ---------- Tiendas ---------- */
@@ -73,7 +76,7 @@ export interface Postulacion {
   direccion: string
 }
 
-export type PostulacionInput = Omit<Postulacion, 'id' | 'fecha'> & { password: string }
+export type PostulacionInput = Omit<Postulacion, 'id' | 'fecha'> & { password: string; captcha?: string }
 
 /* ---------- Productos y servicios ---------- */
 

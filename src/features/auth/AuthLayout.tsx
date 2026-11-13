@@ -1,5 +1,5 @@
-import { ArrowLeft, Eye, EyeOff, Lock, RefreshCw, type LucideIcon } from 'lucide-react'
-import { useEffect, useState, type ComponentProps, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { ArrowLeft, Eye, EyeOff, Lock, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { homeFor, useSessionStore } from '@/app/stores/session'
 import { cn } from '@/shared/lib/cn'
@@ -121,20 +121,74 @@ export function IconSelect({ icon: Icon, className, ...rest }: ComponentProps<ty
   )
 }
 
-/** Captcha "No soy un robot" (visual por ahora; requisito del curso). */
-export function Captcha({ error, ...rest }: InputHTMLAttributes<HTMLInputElement> & { error?: string; ref?: Ref<HTMLInputElement> }) {
+/* ---------- Captcha (Cloudflare Turnstile) ---------- */
+
+// Sin VITE_TURNSTILE_SITE_KEY se usa la clave de prueba de Cloudflare: siempre pasa (sirve en el modo mock y en localhost)
+const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '1x00000000000000000000AA'
+
+declare global {
+  interface Window {
+    turnstile?: { render(el: HTMLElement, opciones: Record<string, unknown>): string; remove(id: string): void }
+  }
+}
+
+let script: Promise<void> | null = null
+function cargarTurnstile() {
+  script ??= new Promise<void>((listo, falla) => {
+    const s = document.createElement('script')
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+    s.async = true
+    s.onload = () => listo()
+    s.onerror = () => {
+      script = null
+      falla(new Error('No cargó Turnstile'))
+    }
+    document.head.appendChild(s)
+  })
+  return script
+}
+
+/**
+ * Captcha real: entrega el token con `onToken` (null si vence o falla). Cada token sirve una sola vez:
+ * tras enviar el formulario, cambia la `key` del componente para pedir uno nuevo.
+ */
+export function Captcha({ onToken, error }: { onToken: (token: string | null) => void; error?: string }) {
+  const caja = useRef<HTMLDivElement>(null)
+  const avisar = useRef(onToken)
+  const [sinConexion, setSinConexion] = useState(false)
+
+  useEffect(() => {
+    avisar.current = onToken
+  }, [onToken])
+
+  useEffect(() => {
+    let id: string | undefined
+    let vivo = true
+    cargarTurnstile()
+      .then(() => {
+        if (!vivo || !caja.current || !window.turnstile) return
+        id = window.turnstile.render(caja.current, {
+          sitekey: SITE_KEY,
+          language: 'es',
+          theme: 'light',
+          size: 'flexible',
+          callback: (token: string) => avisar.current(token),
+          'expired-callback': () => avisar.current(null),
+          'error-callback': () => avisar.current(null),
+        })
+      })
+      .catch(() => vivo && setSinConexion(true))
+    return () => {
+      vivo = false
+      if (id) window.turnstile?.remove(id)
+    }
+  }, [])
+
   return (
     <div>
-      <label
-        className={cn(
-          'flex h-16 cursor-pointer items-center gap-3.5 rounded-2xl border bg-[#F8FAFB] px-4',
-          error ? 'border-danger' : 'border-line',
-        )}
-      >
-        <input type="checkbox" className="size-6 shrink-0 cursor-pointer accent-primary-strong" aria-invalid={error ? true : undefined} {...rest} />
-        <span className="flex-1 text-[15px] text-text">No soy un robot</span>
-        <RefreshCw className="size-7 text-[#4A90E2]" strokeWidth={2.25} aria-hidden />
-      </label>
+      {/* El widget mide 65 px de alto: se reserva para que el formulario no salte al cargarlo */}
+      <div ref={caja} className={cn('min-h-[65px] overflow-hidden rounded-2xl', error && 'ring-2 ring-danger')} />
+      {sinConexion && <p className="mt-1.5 px-1 text-[13px] font-medium text-danger">No se pudo cargar el captcha. Revisa tu conexión y recarga la página.</p>}
       {error && <p className="mt-1.5 px-1 text-[13px] font-medium text-danger">{error}</p>}
     </div>
   )

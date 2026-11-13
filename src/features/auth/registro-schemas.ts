@@ -8,7 +8,8 @@ export const apellidos = requerido('Ingresa tus apellidos').min(2, 'Apellido muy
 export const correo = requerido('Ingresa tu correo').regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Correo no válido')
 export const celular = requerido('Ingresa tu número de celular').regex(/^9\d{8}$/, 'Celular de 9 dígitos que empiece con 9')
 export const password = requerido('Crea una contraseña').min(6, 'Mínimo 6 caracteres')
-export const captcha = z.boolean().refine((v) => v, 'Marca "No soy un robot"')
+/** Token del captcha (Turnstile): vacío hasta que el widget verifica. */
+export const captcha = z.string().min(1, 'Completa el captcha')
 export const terminos = z.boolean().refine((v) => v, 'Debes aceptar los Términos y Condiciones y la Política de Privacidad')
 
 /** RUC opcional: vacío o 11 dígitos. */

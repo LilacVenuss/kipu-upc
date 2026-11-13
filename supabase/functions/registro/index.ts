@@ -1,7 +1,7 @@
 // Público: "Registrarme como cliente". Crea el usuario de Auth sin confirmar (Supabase envía al correo un código de 6 dígitos),
 // la persona y su cuenta de cliente. No puede ingresar hasta confirmar el correo con `accion: 'verificar'`.
 import { admin, enmascarar, exigirCorreoLibre, ok, publico } from '../_shared/db.ts'
-import { ApiError, type Body, exigir, mayorDeEdad, RE, servir, texto } from '../_shared/http.ts'
+import { ApiError, type Body, exigir, exigirCaptcha, mayorDeEdad, RE, servir, texto } from '../_shared/http.ts'
 
 const malCodigo = () => new ApiError('CODIGO_INVALIDO', 'Código incorrecto o vencido', { codigo: 'El código es incorrecto o ya venció. Revisa el correo o pide uno nuevo.' })
 const espera = () => new ApiError('ESPERA', 'Ya enviamos un código hace poco. Espera un minuto antes de pedir otro.')
@@ -15,7 +15,8 @@ async function usuarioDe(dni: string) {
   return { ...data.user, email: data.user.email }
 }
 
-async function crear(b: Body) {
+async function crear(b: Body, req: Request) {
+  await exigirCaptcha(b, req)
   const dni = texto(b.dni)
   const nombres = texto(b.nombres)
   const apellidos = texto(b.apellidos)
@@ -93,4 +94,4 @@ async function reenviar(b: Body) {
   return { correo: enmascarar(u.email) }
 }
 
-servir((b) => (b.accion === 'verificar' ? verificar(b) : b.accion === 'reenviar' ? reenviar(b) : crear(b)))
+servir((b, req) => (b.accion === 'verificar' ? verificar(b) : b.accion === 'reenviar' ? reenviar(b) : crear(b, req)))

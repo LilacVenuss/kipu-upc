@@ -50,7 +50,7 @@ export interface AuthService {
   /** Público. Envía otro código (máx. uno por minuto); devuelve el correo enmascarado. */
   reenviarCodigo(dni: string): Promise<{ correo: string }>
   /** Público. Envía el enlace para cambiar la contraseña al correo de ese DNI; devuelve el correo enmascarado (r***a@gmail.com). */
-  recuperar(dni: string, redirectTo: string): Promise<{ correo: string }>
+  recuperar(dni: string, redirectTo: string, captcha?: string): Promise<{ correo: string }>
   /** Con la sesión que abre el enlace de recuperación: fija la nueva contraseña (vale para todos sus roles). */
   cambiarPassword(password: string): Promise<void>
   logout(): Promise<void>

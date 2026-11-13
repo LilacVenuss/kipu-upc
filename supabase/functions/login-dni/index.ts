@@ -1,10 +1,11 @@
 // Público: ingreso con DNI y contraseña. Busca el correo de la persona, inicia sesión en Auth y elige el rol.
 import { admin, correoDe, ok, publico } from '../_shared/db.ts'
-import { ApiError, servir, texto } from '../_shared/http.ts'
+import { ApiError, exigirCaptcha, servir, texto } from '../_shared/http.ts'
 
 const incorrectos = () => new ApiError('CREDENCIALES', 'DNI o contraseña incorrectos')
 
-servir(async (b) => {
+servir(async (b, req) => {
+  await exigirCaptcha(b, req)
   const dni = texto(b.usuario)
   const password = typeof b.password === 'string' ? b.password : ''
   const rol = texto(b.rol) || null

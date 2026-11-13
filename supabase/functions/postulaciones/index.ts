@@ -5,7 +5,7 @@
 //   denegar (Admin Sistema): borra la solicitud y el usuario creado al enviarla.
 // La lista y el detalle se leen directo de la tabla (RLS: solo el Admin Sistema).
 import { admin, correoDe, crearUsuario, exigirCorreoLibre, exigirSistema, ok, publico, tiendaConAdmin } from '../_shared/db.ts'
-import { ApiError, type Body, exigir, id as idValido, noEncontrado, RE, servir, texto } from '../_shared/http.ts'
+import { ApiError, type Body, exigir, exigirCaptcha, id as idValido, noEncontrado, RE, servir, texto } from '../_shared/http.ts'
 
 async function enviar(b: Body) {
   const v = {
@@ -82,7 +82,10 @@ async function denegar(id: string) {
 }
 
 servir(async (b, req) => {
-  if (b.accion === 'enviar') return enviar(b)
+  if (b.accion === 'enviar') {
+    await exigirCaptcha(b, req)
+    return enviar(b)
+  }
   await exigirSistema(req)
   const id = idValido(b.id)
   if (b.accion === 'aceptar') return aceptar(id)

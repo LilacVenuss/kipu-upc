@@ -1,8 +1,9 @@
 // Público: "¿Olvidaste tu contraseña?". Con el DNI busca el correo real y Supabase envía el enlace.
 import { admin, correoDe, enmascarar, ok, publico } from '../_shared/db.ts'
-import { ApiError, servir, texto } from '../_shared/http.ts'
+import { ApiError, exigirCaptcha, servir, texto } from '../_shared/http.ts'
 
-servir(async (b) => {
+servir(async (b, req) => {
+  await exigirCaptcha(b, req)
   const dni = texto(b.dni)
   const redirectTo = texto(b.redirectTo) || undefined
   const persona = /^\d{8,12}$/.test(dni) ? ok(await admin.from('persona').select('usuario_id').eq('dni', dni).maybeSingle()) : null

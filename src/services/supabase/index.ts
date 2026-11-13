@@ -130,7 +130,7 @@ export const supabaseApi: Api = {
       await invocar('registro', { accion: 'verificar', dni, codigo })
     },
     reenviarCodigo: (dni) => invocar('registro', { accion: 'reenviar', dni }),
-    recuperar: (dni, redirectTo) => invocar('recuperar', { dni, redirectTo }),
+    recuperar: (dni, redirectTo, captcha) => invocar('recuperar', { dni, redirectTo, captcha }),
     async cambiarPassword(password) {
       const { data } = await supabase.auth.getSession()
       if (!data.session) throw new ApiError('SIN_ENLACE', 'El enlace venció o ya se usó. Pide uno nuevo desde "¿Olvidaste tu contraseña?".')
