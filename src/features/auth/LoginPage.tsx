@@ -50,7 +50,7 @@ export default function LoginPage() {
 
   async function ingresar(v: Values, rol?: Rol) {
     setError(null)
-    if (!captcha) return setErrorCaptcha('Estamos verificando que no eres un robot. Espera un momento y vuelve a intentarlo.')
+    if (!captcha) return setErrorCaptcha('Marca "No soy un robot" y espera a que se verifique')
     // El token se gasta en este intento: si no entra, el siguiente necesita uno nuevo
     setCaptcha(null)
     setCaptchaKey((k) => k + 1)

@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, Lock, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, Lock, type LucideIcon, ShieldCheck } from 'lucide-react'
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { homeFor, useSessionStore } from '@/app/stores/session'
@@ -128,7 +128,12 @@ const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '1x00000000000000000
 
 declare global {
   interface Window {
-    turnstile?: { render(el: HTMLElement, opciones: Record<string, unknown>): string; remove(id: string): void }
+    turnstile?: {
+      render(el: HTMLElement, opciones: Record<string, unknown>): string
+      execute(id: string): void
+      reset(id: string): void
+      remove(id: string): void
+    }
   }
 }
 
@@ -149,46 +154,78 @@ function cargarTurnstile() {
 }
 
 /**
- * Captcha real: entrega el token con `onToken` (null si vence o falla). Cada token sirve una sola vez:
- * tras enviar el formulario, cambia la `key` del componente para pedir uno nuevo.
+ * Captcha real: casilla "No soy un robot" que no hace nada hasta que la persona la toca; recién ahí corre la
+ * verificación de Cloudflare (widget con `execution: 'execute'`, que aparece en su lugar). Entrega el token con
+ * `onToken` (null si vence o falla, y la casilla vuelve). Cada token sirve una sola vez: tras enviar el formulario,
+ * cambia la `key` del componente para pedir uno nuevo.
  */
 export function Captcha({ onToken, error }: { onToken: (token: string | null) => void; error?: string }) {
   const caja = useRef<HTMLDivElement>(null)
+  const widget = useRef<string | undefined>(undefined)
   const avisar = useRef(onToken)
   const [sinConexion, setSinConexion] = useState(false)
+  const [tocado, setTocado] = useState(false)
 
   useEffect(() => {
     avisar.current = onToken
   }, [onToken])
 
   useEffect(() => {
-    let id: string | undefined
     let vivo = true
+    // Venció o falló: se rearma y vuelve la casilla para intentarlo otra vez
+    const reiniciar = () => {
+      avisar.current(null)
+      setTocado(false)
+      if (widget.current) window.turnstile?.reset(widget.current)
+    }
     cargarTurnstile()
       .then(() => {
         if (!vivo || !caja.current || !window.turnstile) return
-        id = window.turnstile.render(caja.current, {
+        widget.current = window.turnstile.render(caja.current, {
           sitekey: SITE_KEY,
           language: 'es',
           theme: 'light',
           size: 'flexible',
-          // Oculto mientras verifica solo; aparece únicamente si Cloudflare necesita que la persona haga clic
-          appearance: 'interaction-only',
+          // No verifica al cargar la página: espera a turnstile.execute() (al tocar la casilla) y solo entonces se muestra
+          execution: 'execute',
+          appearance: 'execute',
           callback: (token: string) => avisar.current(token),
-          'expired-callback': () => avisar.current(null),
-          'error-callback': () => avisar.current(null),
+          'expired-callback': reiniciar,
+          'error-callback': reiniciar,
         })
       })
       .catch(() => vivo && setSinConexion(true))
     return () => {
       vivo = false
-      if (id) window.turnstile?.remove(id)
+      if (widget.current) window.turnstile?.remove(widget.current)
     }
   }, [])
 
+  function verificar() {
+    if (!widget.current || !window.turnstile) return setSinConexion(true)
+    setTocado(true)
+    window.turnstile.execute(widget.current)
+  }
+
   return (
     <div>
-      {/* Sin alto reservado: casi siempre queda oculto (interaction-only) */}
+      {!tocado && (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={false}
+          onClick={verificar}
+          className={cn(
+            'pressable flex h-[65px] w-full items-center gap-3 rounded-2xl bg-surface px-4 text-left ring-1 ring-line hover:bg-surface-soft',
+            error && 'ring-2 ring-danger',
+          )}
+        >
+          <span aria-hidden className="size-7 shrink-0 rounded-md bg-white ring-2 ring-muted/50" />
+          <span className="flex-1 text-[15px] font-semibold text-text">No soy un robot</span>
+          <ShieldCheck aria-hidden className="size-6 text-muted" strokeWidth={1.75} />
+        </button>
+      )}
+      {/* El widget de Cloudflare ocupa el lugar de la casilla al tocarla */}
       <div ref={caja} className="overflow-hidden rounded-2xl" />
       {sinConexion && <p className="mt-1.5 px-1 text-[13px] font-medium text-danger">No se pudo cargar el captcha. Revisa tu conexión y recarga la página.</p>}
       {error && <p className="mt-1.5 px-1 text-[13px] font-medium text-danger">{error}</p>}
