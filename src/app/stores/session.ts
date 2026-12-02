@@ -25,6 +25,11 @@ export const useSessionStore = create<SessionState>()(
 
 export const getSesion = () => useSessionStore.getState().sesion
 
+/** A dónde ir tras ingresar: la ruta que pidió antes del login si es de su rol; si no, el inicio del rol. */
+export function destinoTrasIngreso(rol: Rol, from?: string) {
+  return from && from.startsWith(homeFor(rol).split('/').slice(0, 2).join('/')) ? from : homeFor(rol)
+}
+
 export function homeFor(rol: Rol): string {
   switch (rol) {
     case 'ADMIN_SISTEMA':

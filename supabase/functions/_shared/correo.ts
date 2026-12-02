@@ -96,6 +96,26 @@ ${boton('Enviar una nueva solicitud', `${APP_URL()}/registro/negocio`)}
   }
 }
 
+/** Segundo paso del ingreso (login-dni). Mismo recuadro del código que supabase/templates/confirmar.html. */
+export function correoCodigoIngreso({ nombres, codigo }: { nombres: string; codigo: string }) {
+  return {
+    asunto: `Tu código para ingresar a Kipu: ${codigo}`,
+    html: plantilla(
+      'Tu código para ingresar',
+      `Usa el código ${codigo} para terminar de ingresar a Kipu.`,
+      `<p style="${P}">Hola ${escapar(nombres)},</p>
+<p style="${P}">Ingresa este código en Kipu para terminar de iniciar sesión:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;"><tr>
+<td align="center" bgcolor="#ECFDF5" style="background:#ECFDF5; border:2px dashed #34D399; border-radius:18px; padding:22px 12px;">
+<div style="font-size:13px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#047857; margin-bottom:8px;">Tu código</div>
+<div style="font-family:'Courier New', Consolas, monospace; font-size:40px; line-height:1.1; font-weight:800; letter-spacing:12px; color:#064E3B; padding-left:12px;">${codigo}</div>
+</td></tr></table>
+${destacado('⏱️&nbsp; El código vence en <strong>10 minutos</strong> y sirve una sola vez.')}
+<p style="${NOTA}">¿No intentaste ingresar? Alguien conoce tu contraseña: cámbiala desde "¿Olvidaste tu contraseña?" en la pantalla de ingreso.</p>`,
+    ),
+  }
+}
+
 /**
  * Envía sin romper la operación: si el correo falla solo se registra (la tienda ya se creó o la solicitud ya se borró).
  * Devuelve si se envió.

@@ -305,6 +305,9 @@ function assertCorreoLibre(correo: string, dni: string) {
 
 /* ---------- API ---------- */
 
+/** DNI → sesión que se abre al ingresar el código (segundo paso del ingreso). */
+const ingresosPendientes = new Map<string, Sesion>()
+
 export const mockApi: Api = {
   auth: {
     async login({ usuario, password, rol }) {
@@ -317,7 +320,24 @@ export const mockApi: Api = {
         const t = db.tiendas.find((x) => x.id === u.tiendaId)
         if (t?.estado === 'INACTIVA') throw new ApiError('TIENDA_INACTIVA', 'La tienda está dada de baja')
       }
-      return { usuarioId: u.id, nombre: u.nombre, rol: u.rol, tiendaId: u.tiendaId, token: `mock-${u.id}` }
+      // ponytail: el mock no envía el código del doble factor; siempre es 123456
+      ingresosPendientes.set(u.usuario, { usuarioId: u.id, nombre: u.nombre, rol: u.rol, tiendaId: u.tiendaId, token: `mock-${u.id}` })
+      const correo = u.correo ? enmascarar(u.correo) : 'tu correo'
+      throw new ApiError('CODIGO_ENVIADO', `Enviamos un código a ${correo}`, { correo })
+    },
+    async verificarIngreso(dni, codigo) {
+      await delay(400)
+      const s = ingresosPendientes.get(dni)
+      if (!s) throw new ApiError('CODIGO_VENCIDO', 'El código venció. Vuelve a ingresar con tu DNI y contraseña.')
+      if (codigo !== '123456') throw new ApiError('CODIGO_INVALIDO', 'Código incorrecto', { codigo: 'En modo sin conexión el código es 123456' })
+      ingresosPendientes.delete(dni)
+      return s
+    },
+    async reenviarCodigoIngreso(dni) {
+      await delay(400)
+      if (!ingresosPendientes.has(dni)) throw new ApiError('CODIGO_VENCIDO', 'El código venció. Vuelve a ingresar con tu DNI y contraseña.')
+      const correo = db.usuarios.find((u) => u.usuario === dni && u.correo)?.correo
+      return { correo: correo ? enmascarar(correo) : 'tu correo' }
     },
     async registrarCliente({ dni, nombres, apellidos, fechaNacimiento, correo, celular, password }) {
       await delay(500)

@@ -17,11 +17,21 @@ export function ok<T>(r: { data: T; error: unknown }): T {
   return r.data
 }
 
+/** `session_id` de un token de Auth (sin validar la firma: quien llama ya lo validó). */
+export function sesionDe(jwt: string): string {
+  const b64 = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+  return JSON.parse(atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, '='))).session_id
+}
+
 /** Persona que llama a la función (por el token de su sesión) con sus roles. */
 export async function quien(req: Request) {
   const jwt = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '')
   const { data } = jwt ? await admin.auth.getUser(jwt) : { data: { user: null } }
-  if (!data.user) throw new ApiError('NO_AUTORIZADO', 'Tu sesión expiró. Vuelve a ingresar.', undefined, 401)
+  const expirada = () => new ApiError('NO_AUTORIZADO', 'Tu sesión expiró. Vuelve a ingresar.', undefined, 401)
+  if (!data.user) throw expirada()
+  // Solo sesiones que pasaron por el código del correo (login-dni); getUser ya validó la firma del token
+  const verificada = ok(await admin.from('sesion_verificada').select('sesion_id').eq('sesion_id', sesionDe(jwt!)).maybeSingle())
+  if (!verificada) throw expirada()
   const persona = ok(await admin.from('persona').select('dni, nombres, apellidos').eq('usuario_id', data.user.id).maybeSingle())
   if (!persona) throw new ApiError('NO_AUTORIZADO', 'Tu sesión expiró. Vuelve a ingresar.', undefined, 401)
   const cuentas = ok(await admin.from('cuenta').select('rol, tienda_id, tienda(estado)').eq('dni', persona.dni)) as unknown as {

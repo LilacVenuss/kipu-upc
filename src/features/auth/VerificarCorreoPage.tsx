@@ -3,12 +3,10 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '@/models'
 import { api } from '@/services'
-import { cn } from '@/shared/lib/cn'
 import { Button } from '@/shared/ui/Button'
 import { NoticeDialog } from '@/shared/ui/ConfirmDialog'
-import { AuthHeading, AuthLayout } from './AuthLayout'
+import { AuthHeading, AuthLayout, CodigoInput, LARGO_CODIGO as LARGO } from './AuthLayout'
 
-const LARGO = 6
 const ESPERA_S = 60
 
 /** Llega desde el registro (con el correo enmascarado) o desde el login cuando el correo aún no está confirmado. */
@@ -26,7 +24,6 @@ export default function VerificarCorreoPage() {
   const estado = useLocation().state as VerificarState | null
   const [correo, setCorreo] = useState(estado?.correo)
   const [codigo, setCodigo] = useState('')
-  const [foco, setFoco] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState(estado?.desdeLogin ? 'Tu correo aún no está confirmado. Pide un código nuevo para continuar.' : null)
   const [verificando, setVerificando] = useState(false)
@@ -93,52 +90,15 @@ export default function VerificarCorreoPage() {
       )}
 
       <form onSubmit={onSubmit} noValidate className="mt-6 space-y-5">
-        <div>
-          <label htmlFor="codigo" className="mb-2 block text-[15px] font-semibold text-text">
-            Código de verificación
-          </label>
-          {/* Un solo input (pegar, autocompletar del teléfono, lectores de pantalla) dibujado como 6 casillas */}
-          <div className="relative">
-            <div aria-hidden className="grid grid-cols-6 gap-2">
-              {Array.from({ length: LARGO }, (_, i) => (
-                <span
-                  key={i}
-                  className={cn(
-                    'num flex h-16 items-center justify-center rounded-2xl bg-kipu-mint-50 text-[28px] font-extrabold text-text ring-1 transition-shadow',
-                    error ? 'ring-2 ring-danger' : foco && i === Math.min(codigo.length, LARGO - 1) ? 'ring-2 ring-primary-strong' : codigo[i] ? 'ring-kipu-emerald' : 'ring-kipu-mint/70',
-                  )}
-                >
-                  {codigo[i] ?? ''}
-                </span>
-              ))}
-            </div>
-            <input
-              id="codigo"
-              value={codigo}
-              onChange={(e) => {
-                const v = e.target.value.replace(/\D/g, '').slice(0, LARGO)
-                setCodigo(v)
-                setError(null)
-                // Al completar los 6 dígitos se confirma solo
-                if (v.length === LARGO && !verificando) confirmar(v)
-              }}
-              onFocus={() => setFoco(true)}
-              onBlur={() => setFoco(false)}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={LARGO}
-              autoFocus
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? 'codigo-error' : undefined}
-              className="absolute inset-0 h-full w-full cursor-text opacity-0"
-            />
-          </div>
-          {error && (
-            <p id="codigo-error" role="alert" className="mt-1.5 px-1 text-[13px] font-medium text-danger">
-              {error}
-            </p>
-          )}
-        </div>
+        <CodigoInput
+          value={codigo}
+          error={error}
+          onChange={(v) => {
+            setCodigo(v)
+            setError(null)
+          }}
+          onCompleto={(v) => !verificando && confirmar(v)}
+        />
 
         <Button type="submit" loading={verificando} className="h-14 text-lg">
           Confirmar

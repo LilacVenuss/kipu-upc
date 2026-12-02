@@ -36,14 +36,16 @@ export function servir(fn: (body: Body, req: Request) => Promise<unknown>) {
 
 export const noEncontrado = () => new ApiError('NO_ENCONTRADO', 'No encontrado', undefined, 404)
 
+/** Llamada con la clave secreta (solo scripts/probar-funciones.ts). El gateway solo acepta las claves sb_ en `apikey` y lo reenvía. */
+export const conClaveSecreta = (req: Request) => req.headers.get('apikey') === Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+
 /**
  * Captcha (Cloudflare Turnstile): valida con el secreto `TURNSTILE_SECRET` el token que el widget dio al front (`b.captcha`).
  * Cada token sirve una sola vez. Las llamadas con la clave secreta (scripts/probar-funciones.ts) no lo necesitan:
  * en las funciones SUPABASE_SERVICE_ROLE_KEY es la clave nueva `sb_secret_…`, no la JWT "legacy".
  */
 export async function exigirCaptcha(b: Body, req: Request) {
-  // El gateway solo acepta las claves sb_ en el encabezado apikey (y lo reenvía a la función)
-  if (req.headers.get('apikey') === Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) return
+  if (conClaveSecreta(req)) return
   // Sin fieldErrors a propósito: el front lo muestra como aviso; bajo el widget se borraría al llegar el token nuevo
   const falla = () => new ApiError('CAPTCHA', 'No pudimos verificar el captcha. Espera a que se marque y vuelve a intentarlo.')
   const token = texto(b.captcha)

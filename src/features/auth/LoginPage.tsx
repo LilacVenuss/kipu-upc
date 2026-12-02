@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
-import { homeFor, useSessionStore } from '@/app/stores/session'
 import type { Rol } from '@/models'
 import { ApiError } from '@/models'
 import { api } from '@/services'
@@ -13,6 +12,7 @@ import { requerido } from '@/shared/lib/forms'
 import { Button } from '@/shared/ui/Button'
 import { Field } from '@/shared/ui/inputs'
 import { AuthHeading, AuthLayout, Captcha, DigitsInput, PasswordInput } from './AuthLayout'
+import type { CodigoIngresoState } from './CodigoIngresoPage'
 import type { VerificarState } from './VerificarCorreoPage'
 
 const schema = z.object({
@@ -28,10 +28,10 @@ const demo = [
 ] as const
 
 export default function LoginPage() {
-  const setSesion = useSessionStore((s) => s.setSesion)
   const navigate = useNavigate()
-  const location = useLocation()
-  const [error, setError] = useState<string | null>(null)
+  // from: ruta pedida antes del login; aviso: el código del correo venció (viene de /login/codigo)
+  const estadoRuta = useLocation().state as { from?: string; aviso?: string } | null
+  const [error, setError] = useState<string | null>(estadoRuta?.aviso ?? null)
   // El DNI tiene cuenta de negocio y de cliente con la misma contraseña: elige con cuál entrar
   const [elegirRol, setElegirRol] = useState(false)
   const [entrando, setEntrando] = useState<Rol | null>(null)
@@ -55,12 +55,13 @@ export default function LoginPage() {
     setCaptcha(null)
     setCaptchaKey((k) => k + 1)
     try {
-      const s = await api.auth.login({ ...v, rol, captcha })
-      setSesion(s)
-      const from = (location.state as { from?: string } | null)?.from
-      navigate(from && from.startsWith(homeFor(s.rol).split('/').slice(0, 2).join('/')) ? from : homeFor(s.rol), { replace: true })
+      // Nunca abre sesión: con la contraseña correcta envía el código al correo (CODIGO_ENVIADO)
+      await api.auth.login({ ...v, rol, captcha })
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'ELEGIR_ROL') setElegirRol(true)
+      if (e instanceof ApiError && e.code === 'CODIGO_ENVIADO') {
+        const estado: CodigoIngresoState = { dni: v.usuario, correo: e.fieldErrors?.correo ?? 'tu correo', from: estadoRuta?.from }
+        navigate('/login/codigo', { state: estado })
+      } else if (e instanceof ApiError && e.code === 'ELEGIR_ROL') setElegirRol(true)
       else if (e instanceof ApiError && e.code === 'CORREO_SIN_CONFIRMAR') navigate('/registro/verificar', { state: { dni: v.usuario, desdeLogin: true } satisfies VerificarState })
       // En el recuadro de error y no bajo el captcha: ese mensaje se borra en cuanto el widget da el token nuevo
       else if (e instanceof ApiError && e.code === 'CAPTCHA') setError('No pudimos verificar el captcha. Espera a que se marque y vuelve a intentarlo.')

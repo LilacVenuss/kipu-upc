@@ -144,6 +144,16 @@
   - PowerShell del harness bloquea comandos que contienen `x: <número>` (los toma por la unidad `x:`): editar esos archivos con Edit, no con `.Replace()` en PowerShell. Node en Bash no ve `/tmp` de Bash (usa `C:\tmp`).
   - Al escribir archivos con `Set-Content` de PowerShell 5 se agrega BOM: usar Edit/Write o `sed`.
 
+## Checkpoint 2026-12-01: doble factor obligatorio (código al correo)
+
+- Pedido del usuario: doble factor para entrar, **por código al correo**, **obligatorio para todos**. Plan: `C:\Users\Antuaneth\.claude\plans\quiero-que-kipu-tenga-iterative-wall-of-a3831c30-afbf-4071-8bdb-a19f0fa573df.md`.
+- `login-dni` en 3 acciones: sin `accion` (captcha + contraseña + rol → cierra esa sesión temporal, guarda el hash SHA-256 del código en `codigo_ingreso` y lo envía con `correoCodigoIngreso` de `_shared/correo.ts`; responde el error `CODIGO_ENVIADO` con `fieldErrors.correo` enmascarado; con la clave secreta además `codigoPrueba`), `verificar` (DNI + código; vence a los 10 min, 5 intentos → `CODIGO_VENCIDO`, `CODIGO_INVALIDO` dice cuántos quedan; si es correcto crea la sesión con `generateLink` magiclink + `verifyOtp` y la anota en `sesion_verificada`) y `reenviar` (cada 60 s, no reinicia los intentos).
+- Migración `20261201000000_doble_factor.sql`: tablas `codigo_ingreso` y `sesion_verificada` (→ `auth.sessions` on delete cascade), función `sesion_ok()` y política **restrictive** "segundo factor" en todas las tablas de `public` y en `storage.objects`. `quien()` de `_shared/db.ts` también exige la sesión verificada. Así, entrar directo a Auth con la contraseña (la clave pública está en el navegador) no ve datos ni usa funciones (probado).
+- Front: contrato `login` → `Promise<never>`, `verificarIngreso`, `reenviarCodigoIngreso`; pantalla `/login/codigo` (`CodigoIngresoPage`, sin contraseña en el estado de la ruta); `CodigoInput` (6 casillas) extraído a `AuthLayout.tsx` y usado también en `VerificarCorreoPage`; `destinoTrasIngreso` en `stores/session.ts`. Mock: código fijo `123456`.
+- Cuentas de prueba con correos alias: `kipuappsoporte+admin|rosa|carla|juan@gmail.com` (Auth, `persona.correo`, `tienda.correo` y `scripts/seed.ts`): sus códigos llegan a la bandeja de kipuappsoporte@gmail.com.
+- El proyecto de Supabase estaba **pausado** (plan gratis, ~7 días sin uso; la tarea diaria corrió por última vez el 25-nov): se reanudó desde el panel ("Resume project", sesión de Supabase en el Chrome "Browser 2"). Tras reanudar, Auth borra la contraseña de una cuenta sin confirmar que se confirma con un código magiclink: `probar-funciones.ts` ahora genera el código con `generateLink({ type: 'signup', password })`. Limpieza del script también borra usuarios de postulaciones a medias.
+- Verificado: typecheck, lint (solo avisos previos), 34 pruebas del front, `probar-funciones.ts` "Todo bien" (incluye saltarse el código).
+
 ## Pendiente / por decidir
 
 ### 1. Plan aprobado (2026-11-06): correo real, código de registro y captcha

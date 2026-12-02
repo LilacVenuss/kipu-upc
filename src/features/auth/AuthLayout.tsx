@@ -193,3 +193,58 @@ export function Captcha({ onToken, error }: { onToken: (token: string | null) =>
     </div>
   )
 }
+
+export const LARGO_CODIGO = 6
+
+/**
+ * Código de 6 dígitos del correo. Un solo input (pegar, autocompletar del teléfono, lectores de pantalla)
+ * dibujado como 6 casillas; `onCompleto` se llama al escribir el sexto dígito.
+ */
+export function CodigoInput({ value, onChange, onCompleto, error }: { value: string; onChange: (v: string) => void; onCompleto: (v: string) => void; error?: string | null }) {
+  const [foco, setFoco] = useState(false)
+  return (
+    <div>
+      <label htmlFor="codigo" className="mb-2 block text-[15px] font-semibold text-text">
+        Código de verificación
+      </label>
+      <div className="relative">
+        <div aria-hidden className="grid grid-cols-6 gap-2">
+          {Array.from({ length: LARGO_CODIGO }, (_, i) => (
+            <span
+              key={i}
+              className={cn(
+                'num flex h-16 items-center justify-center rounded-2xl bg-kipu-mint-50 text-[28px] font-extrabold text-text ring-1 transition-shadow',
+                error ? 'ring-2 ring-danger' : foco && i === Math.min(value.length, LARGO_CODIGO - 1) ? 'ring-2 ring-primary-strong' : value[i] ? 'ring-kipu-emerald' : 'ring-kipu-mint/70',
+              )}
+            >
+              {value[i] ?? ''}
+            </span>
+          ))}
+        </div>
+        <input
+          id="codigo"
+          value={value}
+          onChange={(e) => {
+            const v = e.target.value.replace(/\D/g, '').slice(0, LARGO_CODIGO)
+            onChange(v)
+            if (v.length === LARGO_CODIGO) onCompleto(v)
+          }}
+          onFocus={() => setFoco(true)}
+          onBlur={() => setFoco(false)}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={LARGO_CODIGO}
+          autoFocus
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'codigo-error' : undefined}
+          className="absolute inset-0 h-full w-full cursor-text opacity-0"
+        />
+      </div>
+      {error && (
+        <p id="codigo-error" role="alert" className="mt-1.5 px-1 text-[13px] font-medium text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}

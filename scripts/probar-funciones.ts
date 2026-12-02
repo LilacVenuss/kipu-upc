@@ -32,8 +32,15 @@ async function llamar(fn: string, body: unknown, token?: string | null) {
   return { status: r.status, body: await r.json() }
 }
 
+/** Los dos pasos del ingreso: contraseña (CODIGO_ENVIADO; con la clave secreta trae el código) y código del correo. */
+async function ingresar(usuario: string, rol?: string, password = 'kipu123') {
+  const r1 = await llamar('login-dni', { usuario, password, rol })
+  if (r1.body.code !== 'CODIGO_ENVIADO') return r1
+  return llamar('login-dni', { accion: 'verificar', dni: usuario, codigo: r1.body.fieldErrors.codigoPrueba })
+}
+
 async function entrar(usuario: string, rol?: string, password = 'kipu123') {
-  const r = await llamar('login-dni', { usuario, password, rol })
+  const r = await ingresar(usuario, rol, password)
   if (r.status !== 200) throw new Error(`login ${usuario}: ${JSON.stringify(r.body)}`)
   return r.body.access_token as string
 }
@@ -48,13 +55,44 @@ try {
   r = await llamar('login-dni', { usuario: '41526374', password: 'mal' })
   check('contraseña incorrecta', r.body.code === 'CREDENCIALES', r.body)
   r = await llamar('login-dni', { usuario: '41526374', password: 'kipu123', rol: 'ADMIN_NEGOCIO' })
+  check('contraseña correcta envía el código y no da sesión', r.body.code === 'CODIGO_ENVIADO' && !r.body.access_token && /^k\*\*\*[a-z]@gmail\.com$/.test(r.body.fieldErrors?.correo), r.body)
+  const codigoRosa = r.body.fieldErrors?.codigoPrueba as string
+  const otroCodigo = codigoRosa === '000000' ? '111111' : '000000'
+  r = await llamar('login-dni', { accion: 'reenviar', dni: '41526374' })
+  check('reenviar el código enseguida pide esperar', r.body.code === 'ESPERA', r.body)
+  r = await llamar('login-dni', { accion: 'verificar', dni: '41526374', codigo: otroCodigo })
+  check('código incorrecto dice cuántos intentos quedan', r.body.code === 'CODIGO_INVALIDO' && /4 intentos/.test(r.body.fieldErrors?.codigo), r.body)
+  r = await llamar('login-dni', { accion: 'verificar', dni: '41526374', codigo: codigoRosa })
   check('Rosa entra como negocio con su tienda', r.status === 200 && r.body.sesion.rol === 'ADMIN_NEGOCIO' && !!r.body.sesion.tiendaId, r.body)
   const rosa = r.body.access_token as string
+  const tiendaRosa = r.body.sesion?.tiendaId
+  r = await llamar('login-dni', { accion: 'verificar', dni: '41526374', codigo: codigoRosa })
+  check('el código sirve una sola vez', r.body.code === 'CODIGO_VENCIDO', r.body)
+
+  // 5 intentos fallidos agotan el código
+  r = await llamar('login-dni', { usuario: '45678912', password: 'kipu123' })
+  const codigoJuan = r.body.fieldErrors?.codigoPrueba as string
+  const malo = codigoJuan === '000000' ? '111111' : '000000'
+  for (let i = 0; i < 4; i++) await llamar('login-dni', { accion: 'verificar', dni: '45678912', codigo: malo })
+  r = await llamar('login-dni', { accion: 'verificar', dni: '45678912', codigo: malo })
+  check('el quinto intento fallido anula el código', r.body.code === 'CODIGO_VENCIDO', r.body)
+  r = await llamar('login-dni', { accion: 'verificar', dni: '45678912', codigo: codigoJuan })
+  check('después ni el código correcto sirve', r.body.code === 'CODIGO_VENCIDO', r.body)
+
+  // Saltarse login-dni: sesión directa de Auth con la contraseña (la clave pública está en el navegador)
+  const { data: personaRosa } = await admin.from('persona').select('usuario_id').eq('dni', '41526374').single()
+  const { data: usuarioRosa } = await admin.auth.admin.getUserById(personaRosa!.usuario_id)
+  const { data: directa } = await createClient(URL, PUBLICA, { auth: { persistSession: false } }).auth.signInWithPassword({ email: usuarioRosa.user!.email!, password: 'kipu123' })
+  const atajo = directa.session!.access_token
+  const veAtajo = (await como(atajo).from('cliente').select('id')).data ?? []
+  check('sesión sin código: RLS no muestra nada', veAtajo.length === 0, veAtajo)
+  r = await llamar('compras', { accion: 'simular', draft: { clienteId: '00000000-0000-0000-0000-000000000000', items: [], modalidad: 'AL_CORTE' } }, atajo)
+  check('sesión sin código: las funciones la rechazan', r.status === 401, r.body)
+  await admin.auth.admin.signOut(atajo, 'local')
 
   // ---------- RLS ----------
   // RLS no sabe con qué rol entró: Rosa ve los clientes de su bodega y además su propio registro de clienta en la peluquería.
   // Por eso la app filtra por la tienda de la sesión al listar clientes.
-  const tiendaRosa = r.body.sesion.tiendaId
   const clientesRosa = (await como(rosa).from('cliente').select('dni, tienda_id')).data ?? []
   const deSuTienda = clientesRosa.filter((c) => c.tienda_id === tiendaRosa).map((c) => c.dni).sort()
   const ajenos = clientesRosa.filter((c) => c.tienda_id !== tiendaRosa)
@@ -128,8 +166,9 @@ try {
   check('código incorrecto', r.body.code === 'CODIGO_INVALIDO', r.body)
   r = await llamar('registro', { ...nuevo, nombres: 'Prueba Otra' })
   check('mismo DNI sin confirmar puede registrarse de nuevo', r.status === 200, r.body)
-  // El código real está en el correo: el admin genera uno válido para el mismo usuario
-  const { data: enlace } = await admin.auth.admin.generateLink({ type: 'magiclink', email: nuevo.correo })
+  // El código real está en el correo: el admin genera uno de registro (signup) válido para el mismo usuario.
+  // Uno de tipo magiclink no sirve: Auth borra la contraseña de una cuenta sin confirmar que se confirma así.
+  const { data: enlace } = await admin.auth.admin.generateLink({ type: 'signup', email: nuevo.correo, password: nuevo.password })
   r = await llamar('registro', { accion: 'verificar', dni: '70000001', codigo: enlace.properties?.email_otp })
   check('código correcto confirma el correo', r.status === 200, r.body)
   r = await llamar('registro', { accion: 'reenviar', dni: '70000001' })
@@ -138,7 +177,7 @@ try {
   check('mismo DNI otra vez', r.body.code === 'DNI_REGISTRADO', r.body)
   r = await llamar('registro', { ...nuevo, dni: '70000009', correo: 'KIPUAPPSOPORTE+prueba1@gmail.com' })
   check('mismo correo con otro DNI (sin importar mayúsculas)', r.body.code === 'CORREO_REGISTRADO', r.body)
-  r = await llamar('login-dni', { usuario: '70000001', password: 'secreto1' })
+  r = await ingresar('70000001', undefined, 'secreto1')
   check('el nuevo cliente entra', r.status === 200 && r.body.sesion.rol === 'CLIENTE', r.body)
 
   // ---------- Postulaciones ----------
@@ -187,6 +226,9 @@ try {
   // Limpieza: personas, tiendas y usuarios de prueba
   const { data: tiendas } = await admin.from('cuenta').select('tienda_id').like('dni', '7000000%').not('tienda_id', 'is', null)
   const { data: personas } = await admin.from('persona').select('usuario_id').like('dni', '7000000%')
+  // Usuarios creados al postular que no llegaron a persona (si una corrida se cortó a la mitad)
+  const { data: postulantes } = await admin.from('postulacion').select('usuario_id').like('dni', '7000000%')
+  for (const p of postulantes ?? []) if (p.usuario_id) await admin.auth.admin.deleteUser(p.usuario_id)
   await admin.from('postulacion').delete().like('dni', '7000000%')
   await admin.from('cuenta').delete().like('dni', '7000000%')
   if (tiendas?.length) await admin.from('tienda').delete().in('id', tiendas.map((t) => t.tienda_id))

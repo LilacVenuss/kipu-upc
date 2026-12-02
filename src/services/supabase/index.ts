@@ -121,10 +121,16 @@ async function getItem(id: string) {
 export const supabaseApi: Api = {
   auth: {
     async login(credenciales) {
-      const r = await invocar<{ access_token: string; refresh_token: string; sesion: Sesion }>('login-dni', credenciales)
+      await invocar('login-dni', credenciales)
+      // login-dni siempre responde con un error (CODIGO_ENVIADO u otro): la sesión llega en verificarIngreso
+      throw new ApiError('ERROR', 'No se pudo ingresar')
+    },
+    async verificarIngreso(dni, codigo) {
+      const r = await invocar<{ access_token: string; refresh_token: string; sesion: Sesion }>('login-dni', { accion: 'verificar', dni, codigo })
       await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token })
       return r.sesion
     },
+    reenviarCodigoIngreso: (dni) => invocar('login-dni', { accion: 'reenviar', dni }),
     registrarCliente: (input) => invocar('registro', input),
     async verificarCorreo(dni, codigo) {
       await invocar('registro', { accion: 'verificar', dni, codigo })

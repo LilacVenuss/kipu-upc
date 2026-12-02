@@ -3,9 +3,15 @@ import { useSessionStore } from '@/app/stores/session'
 import type { Credenciales } from '@/models'
 import { mockApi as api, resetMockDb } from './index'
 
+/** Los dos pasos del ingreso: contraseña (falla con CODIGO_ENVIADO) y código del correo (en el mock, 123456). */
+async function ingresar(cred: Credenciales) {
+  await expect(api.auth.login(cred)).rejects.toMatchObject({ code: 'CODIGO_ENVIADO' })
+  return api.auth.verificarIngreso(cred.usuario, '123456')
+}
+
 // Sin DOM: el mock y la sesión caen a memoria cuando no hay storage
 async function entrar(cred: Credenciales) {
-  const s = await api.auth.login(cred)
+  const s = await ingresar(cred)
   useSessionStore.getState().setSesion(s)
   return s
 }
@@ -15,7 +21,15 @@ describe('cuentas por DNI', () => {
 
   it('DNI con cuenta de negocio y de cliente pide elegir rol', async () => {
     await expect(api.auth.login({ usuario: '41526374', password: 'kipu123' })).rejects.toMatchObject({ code: 'ELEGIR_ROL' })
-    expect((await api.auth.login({ usuario: '41526374', password: 'kipu123', rol: 'CLIENTE' })).rol).toBe('CLIENTE')
+    expect((await ingresar({ usuario: '41526374', password: 'kipu123', rol: 'CLIENTE' })).rol).toBe('CLIENTE')
+  })
+
+  it('doble factor: sin el código correcto no hay sesión, y el código sirve una vez', async () => {
+    await expect(api.auth.verificarIngreso('45678912', '123456')).rejects.toMatchObject({ code: 'CODIGO_VENCIDO' })
+    await expect(api.auth.login({ usuario: '45678912', password: 'kipu123' })).rejects.toMatchObject({ code: 'CODIGO_ENVIADO' })
+    await expect(api.auth.verificarIngreso('45678912', '000000')).rejects.toMatchObject({ code: 'CODIGO_INVALIDO' })
+    expect((await api.auth.verificarIngreso('45678912', '123456')).rol).toBe('CLIENTE')
+    await expect(api.auth.verificarIngreso('45678912', '123456')).rejects.toMatchObject({ code: 'CODIGO_VENCIDO' })
   })
 
   it('un DNI solo tiene una cuenta de cliente', async () => {
@@ -46,7 +60,7 @@ describe('cuentas por DNI', () => {
 
     for (const [dni, password] of [['11112222', 'nueva1'], ['45678912', 'kipu123']]) {
       await expect(api.auth.login({ usuario: dni, password })).rejects.toMatchObject({ code: 'ELEGIR_ROL' })
-      await expect(api.auth.login({ usuario: dni, password, rol: 'ADMIN_NEGOCIO' })).resolves.toMatchObject({ rol: 'ADMIN_NEGOCIO' })
+      expect((await ingresar({ usuario: dni, password, rol: 'ADMIN_NEGOCIO' })).rol).toBe('ADMIN_NEGOCIO')
     }
   }, 15000)
 

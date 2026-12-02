@@ -5,7 +5,7 @@
  *   $env:SUPABASE_SERVICE_ROLE_KEY = ((npx supabase projects api-keys --project-ref fhiikgzkbvecmixbcbnd -o json | ConvertFrom-Json) | ? name -eq 'service_role').api_key
  *   node --experimental-strip-types scripts/seed.ts
  *
- * Los correos @kipu.test no existen: con estas cuentas no se puede probar la recuperación de contraseña.
+ * Correos con "+" del Gmail de Kipu: los códigos del doble factor y los enlaces de recuperación llegan a kipuappsoporte@gmail.com.
  */
 import { createClient } from '@supabase/supabase-js'
 import { calcularCredito } from '../supabase/functions/_shared/credito.ts'
@@ -40,10 +40,10 @@ async function persona(dni: string, nombres: string, apellidos: string, correo: 
   ok(await db.from('persona').insert({ dni, usuario_id: data.user.id, nombres, apellidos, correo, ...extra }))
 }
 
-await persona('10203040', 'Admin', 'Sistema', 'admin@kipu.test')
-await persona('41526374', 'Rosa', 'Quispe Huamán', 'rosa@kipu.test', { celular: '987654321', fecha_nacimiento: '1979-05-12' })
-await persona('42635187', 'Carla', 'Mendoza Ríos', 'carla@kipu.test', { celular: '976543210', fecha_nacimiento: '1990-08-03' })
-await persona('45678912', 'Juan', 'Pérez Soto', 'juan@kipu.test', { celular: '912345678', fecha_nacimiento: '1988-03-14', direccion: 'Jr. Los Pinos 145, Surquillo' })
+await persona('10203040', 'Admin', 'Sistema', 'kipuappsoporte+admin@gmail.com')
+await persona('41526374', 'Rosa', 'Quispe Huamán', 'kipuappsoporte+rosa@gmail.com', { celular: '987654321', fecha_nacimiento: '1979-05-12' })
+await persona('42635187', 'Carla', 'Mendoza Ríos', 'kipuappsoporte+carla@gmail.com', { celular: '976543210', fecha_nacimiento: '1990-08-03' })
+await persona('45678912', 'Juan', 'Pérez Soto', 'kipuappsoporte+juan@gmail.com', { celular: '912345678', fecha_nacimiento: '1988-03-14', direccion: 'Jr. Los Pinos 145, Surquillo' })
 // Cliente registrado por la tienda: no tiene cuenta propia
 ok(await db.from('persona').insert({ dni: '47258369', nombres: 'Luis', apellidos: 'Ramos Vega', fecha_nacimiento: '1985-11-20', celular: '934567812' }))
 
@@ -53,8 +53,8 @@ const [bodega, pelu] = ok(
   await db
     .from('tienda')
     .insert([
-      { nombre: 'Bodega Doña Rosa', rubro: 'Bodega', ruc: '10415263741', correo: 'rosa@kipu.test', ciudad: 'Lima', distrito: 'Surquillo', direccion: 'Av. Principal 320', telefono: '987654321' },
-      { nombre: 'Peluquería Estilo', rubro: 'Peluquería', correo: 'carla@kipu.test', ciudad: 'Lima', distrito: 'Miraflores', direccion: 'Calle Berlín 210', telefono: '976543210' },
+      { nombre: 'Bodega Doña Rosa', rubro: 'Bodega', ruc: '10415263741', correo: 'kipuappsoporte+rosa@gmail.com', ciudad: 'Lima', distrito: 'Surquillo', direccion: 'Av. Principal 320', telefono: '987654321' },
+      { nombre: 'Peluquería Estilo', rubro: 'Peluquería', correo: 'kipuappsoporte+carla@gmail.com', ciudad: 'Lima', distrito: 'Miraflores', direccion: 'Calle Berlín 210', telefono: '976543210' },
     ])
     .select('id'),
 ) as { id: string }[]

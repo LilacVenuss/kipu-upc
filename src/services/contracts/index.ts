@@ -37,8 +37,16 @@ import type {
 export type { CatalogoFiltro }
 
 export interface AuthService {
-  /** Falla con código ELEGIR_ROL si el DNI tiene cuenta de negocio y de cliente con esa contraseña y no se indicó `rol`. */
-  login(credenciales: Credenciales): Promise<Sesion>
+  /**
+   * Primer paso del ingreso: nunca devuelve sesión. Con DNI y contraseña correctos envía un código al correo y falla con
+   * CODIGO_ENVIADO (`fieldErrors.correo`: correo enmascarado). Falla con ELEGIR_ROL si el DNI tiene cuenta de negocio y
+   * de cliente con esa contraseña y no se indicó `rol`.
+   */
+  login(credenciales: Credenciales): Promise<never>
+  /** Segundo paso: con el código del correo abre la sesión. CODIGO_INVALIDO (quedan intentos) o CODIGO_VENCIDO (volver a ingresar). */
+  verificarIngreso(dni: string, codigo: string): Promise<Sesion>
+  /** Otro código para el mismo intento de ingreso (uno por minuto); devuelve el correo enmascarado. */
+  reenviarCodigoIngreso(dni: string): Promise<{ correo: string }>
   /**
    * Público. Un DNI solo puede tener una cuenta de cliente (sí puede ser además admin de una tienda).
    * Envía un código de 6 dígitos al correo; no puede ingresar hasta confirmarlo (login falla con CORREO_SIN_CONFIRMAR).

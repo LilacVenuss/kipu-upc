@@ -1,5 +1,6 @@
 import { CalendarRange, FileText, Home, Package, ShoppingBag, User, Users } from 'lucide-react'
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
+import CodigoIngresoPage from '@/features/auth/CodigoIngresoPage'
 import LoginPage from '@/features/auth/LoginPage'
 import IntroPage from '@/features/auth/intro/IntroPage'
 import RegistroClientePage from '@/features/auth/RegistroClientePage'
@@ -69,6 +70,7 @@ export const router = createBrowserRouter([
   { path: '/', element: <IntroPage /> },
   { path: '/bienvenida', element: <Navigate to="/" replace /> },
   { path: '/login', element: <LoginPage /> },
+  { path: '/login/codigo', element: <CodigoIngresoPage /> },
   { path: '/registro', element: <RegistroPage /> },
   { path: '/registro/cliente', element: <RegistroClientePage /> },
   { path: '/registro/verificar', element: <VerificarCorreoPage /> },
