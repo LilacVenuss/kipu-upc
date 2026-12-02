@@ -55,7 +55,7 @@ try {
   r = await llamar('login-dni', { usuario: '41526374', password: 'mal' })
   check('contraseña incorrecta', r.body.code === 'CREDENCIALES', r.body)
   r = await llamar('login-dni', { usuario: '41526374', password: 'kipu123', rol: 'ADMIN_NEGOCIO' })
-  check('contraseña correcta envía el código y no da sesión', r.body.code === 'CODIGO_ENVIADO' && !r.body.access_token && /^k\*\*\*[a-z]@gmail\.com$/.test(r.body.fieldErrors?.correo), r.body)
+  check('contraseña correcta envía el código y no da sesión', r.body.code === 'CODIGO_ENVIADO' && !r.body.access_token && /^[a-z]\*\*\*[a-z]@gmail\.com$/.test(r.body.fieldErrors?.correo), r.body)
   const codigoRosa = r.body.fieldErrors?.codigoPrueba as string
   const otroCodigo = codigoRosa === '000000' ? '111111' : '000000'
   r = await llamar('login-dni', { accion: 'reenviar', dni: '41526374' })
