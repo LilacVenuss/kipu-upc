@@ -47,7 +47,7 @@ export const conClaveSecreta = (req: Request) => req.headers.get('apikey') === D
 export async function exigirCaptcha(b: Body, req: Request) {
   if (conClaveSecreta(req)) return
   // Sin fieldErrors a propósito: el front lo muestra como aviso; bajo el widget se borraría al llegar el token nuevo
-  const falla = () => new ApiError('CAPTCHA', 'No pudimos verificar el captcha. Espera a que se marque y vuelve a intentarlo.')
+  const falla = () => new ApiError('CAPTCHA', 'No pudimos verificar que no eres un robot. Espera un momento y vuelve a intentarlo.')
   const token = texto(b.captcha)
   if (!token) throw falla()
   const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {

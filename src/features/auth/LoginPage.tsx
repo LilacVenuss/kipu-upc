@@ -50,7 +50,7 @@ export default function LoginPage() {
 
   async function ingresar(v: Values, rol?: Rol) {
     setError(null)
-    if (!captcha) return setErrorCaptcha('Completa el captcha')
+    if (!captcha) return setErrorCaptcha('Estamos verificando que no eres un robot. Espera un momento y vuelve a intentarlo.')
     // El token se gasta en este intento: si no entra, el siguiente necesita uno nuevo
     setCaptcha(null)
     setCaptchaKey((k) => k + 1)
@@ -64,7 +64,7 @@ export default function LoginPage() {
       } else if (e instanceof ApiError && e.code === 'ELEGIR_ROL') setElegirRol(true)
       else if (e instanceof ApiError && e.code === 'CORREO_SIN_CONFIRMAR') navigate('/registro/verificar', { state: { dni: v.usuario, desdeLogin: true } satisfies VerificarState })
       // En el recuadro de error y no bajo el captcha: ese mensaje se borra en cuanto el widget da el token nuevo
-      else if (e instanceof ApiError && e.code === 'CAPTCHA') setError('No pudimos verificar el captcha. Espera a que se marque y vuelve a intentarlo.')
+      else if (e instanceof ApiError && e.code === 'CAPTCHA') setError('No pudimos verificar que no eres un robot. Espera un momento y vuelve a intentarlo.')
       else setError(e instanceof Error ? e.message : 'No se pudo ingresar')
     }
   }

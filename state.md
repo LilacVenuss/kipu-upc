@@ -152,6 +152,7 @@
 - Front: contrato `login` → `Promise<never>`, `verificarIngreso`, `reenviarCodigoIngreso`; pantalla `/login/codigo` (`CodigoIngresoPage`, sin contraseña en el estado de la ruta); `CodigoInput` (6 casillas) extraído a `AuthLayout.tsx` y usado también en `VerificarCorreoPage`; `destinoTrasIngreso` en `stores/session.ts`. Mock: código fijo `123456`.
 - Cuentas de prueba con correos alias: `kipuappsoporte+admin|rosa|carla|juan@gmail.com` (Auth, `persona.correo`, `tienda.correo` y `scripts/seed.ts`): sus códigos llegan a la bandeja de kipuappsoporte@gmail.com.
 - El proyecto de Supabase estaba **pausado** (plan gratis, ~7 días sin uso; la tarea diaria corrió por última vez el 25-nov): se reanudó desde el panel ("Resume project", sesión de Supabase en el Chrome "Browser 2"). Tras reanudar, Auth borra la contraseña de una cuenta sin confirmar que se confirma con un código magiclink: `probar-funciones.ts` ahora genera el código con `generateLink({ type: 'signup', password })`. Limpieza del script también borra usuarios de postulaciones a medias.
+- Captcha invisible (pedido del usuario): Turnstile con `appearance: 'interaction-only'` (sin alto reservado); solo aparece si Cloudflare pide clic. Mensajes "Estamos verificando que no eres un robot…" en vez de "Completa el captcha". Verificado en Chrome: alto 0 y token generado solo.
 - Verificado: typecheck, lint (solo avisos previos), 34 pruebas del front, `probar-funciones.ts` "Todo bien" (incluye saltarse el código).
 
 ## Pendiente / por decidir

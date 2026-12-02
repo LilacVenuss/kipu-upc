@@ -172,6 +172,8 @@ export function Captcha({ onToken, error }: { onToken: (token: string | null) =>
           language: 'es',
           theme: 'light',
           size: 'flexible',
+          // Oculto mientras verifica solo; aparece únicamente si Cloudflare necesita que la persona haga clic
+          appearance: 'interaction-only',
           callback: (token: string) => avisar.current(token),
           'expired-callback': () => avisar.current(null),
           'error-callback': () => avisar.current(null),
@@ -186,8 +188,8 @@ export function Captcha({ onToken, error }: { onToken: (token: string | null) =>
 
   return (
     <div>
-      {/* El widget mide 65 px de alto: se reserva para que el formulario no salte al cargarlo */}
-      <div ref={caja} className={cn('min-h-[65px] overflow-hidden rounded-2xl', error && 'ring-2 ring-danger')} />
+      {/* Sin alto reservado: casi siempre queda oculto (interaction-only) */}
+      <div ref={caja} className="overflow-hidden rounded-2xl" />
       {sinConexion && <p className="mt-1.5 px-1 text-[13px] font-medium text-danger">No se pudo cargar el captcha. Revisa tu conexión y recarga la página.</p>}
       {error && <p className="mt-1.5 px-1 text-[13px] font-medium text-danger">{error}</p>}
     </div>
