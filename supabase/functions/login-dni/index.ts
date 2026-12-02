@@ -18,11 +18,13 @@ interface Persona {
   nombres: string
   apellidos: string
   usuario_id: string | null
+  /** Destino del código si se fijó uno (cuentas de prueba); si no, el correo de Auth. */
+  correo_codigos: string | null
 }
 
 async function personaDe(dni: string) {
   if (!RE.documento.test(dni)) return null
-  return ok(await admin.from('persona').select('dni, nombres, apellidos, usuario_id').eq('dni', dni).maybeSingle()) as Persona | null
+  return ok(await admin.from('persona').select('dni, nombres, apellidos, usuario_id, correo_codigos').eq('dni', dni).maybeSingle()) as Persona | null
 }
 
 /** Cuenta con la que entra (rol elegido o la única activa). */
@@ -52,7 +54,7 @@ async function enviarCodigo(p: Persona & { usuario_id: string }, rol: string, re
   const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0')
   const fila = { usuario_id: p.usuario_id, hash: await hash(p.usuario_id, codigo), rol, expira: new Date(Date.now() + VENCE_MIN * 60_000).toISOString(), enviado_en: new Date().toISOString() }
   ok(reenvio ? await admin.from('codigo_ingreso').update(fila).eq('usuario_id', p.usuario_id) : await admin.from('codigo_ingreso').upsert({ ...fila, intentos: 0 }))
-  const correo = await correoDe(p.usuario_id)
+  const correo = p.correo_codigos || (await correoDe(p.usuario_id))
   if (!(await enviarCorreo(correo, correoCodigoIngreso({ nombres: p.nombres, codigo })))) {
     throw new ApiError('CORREO_NO_ENVIADO', 'No pudimos enviar el código a tu correo. Inténtalo en unos minutos.')
   }

@@ -40,10 +40,12 @@ async function persona(dni: string, nombres: string, apellidos: string, correo: 
   ok(await db.from('persona').insert({ dni, usuario_id: data.user.id, nombres, apellidos, correo, ...extra }))
 }
 
-await persona('10203040', 'Admin', 'Sistema', 'antuangulo+admin@gmail.com')
-await persona('41526374', 'Rosa', 'Quispe Huamán', 'antuangulo+rosa@gmail.com', { celular: '987654321', fecha_nacimiento: '1979-05-12' })
+// Los códigos de ingreso de admin, Rosa y Juan van a antuangulo@gmail.com tal cual (correo_codigos)
+const codigos = { correo_codigos: 'antuangulo@gmail.com' }
+await persona('10203040', 'Admin', 'Sistema', 'antuangulo+admin@gmail.com', codigos)
+await persona('41526374', 'Rosa', 'Quispe Huamán', 'antuangulo+rosa@gmail.com', { celular: '987654321', fecha_nacimiento: '1979-05-12', ...codigos })
 await persona('42635187', 'Carla', 'Mendoza Ríos', 'kipuappsoporte+carla@gmail.com', { celular: '976543210', fecha_nacimiento: '1990-08-03' })
-await persona('45678912', 'Juan', 'Pérez Soto', 'antuangulo+juan@gmail.com', { celular: '912345678', fecha_nacimiento: '1988-03-14', direccion: 'Jr. Los Pinos 145, Surquillo' })
+await persona('45678912', 'Juan', 'Pérez Soto', 'antuangulo+juan@gmail.com', { celular: '912345678', fecha_nacimiento: '1988-03-14', direccion: 'Jr. Los Pinos 145, Surquillo', ...codigos })
 // Cliente registrado por la tienda: no tiene cuenta propia
 ok(await db.from('persona').insert({ dni: '47258369', nombres: 'Luis', apellidos: 'Ramos Vega', fecha_nacimiento: '1985-11-20', celular: '934567812' }))
 
